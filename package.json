@@ -4,12 +4,10 @@
   "description": "KVRandom - 阿罗娜的点名工具～",
   "author": "HydrogenRua",
   "license": "AGPL-3.0-only",
+  "type": "module",
   "scripts": {
-    "dev": "node scripts/desktop.mjs dev",
-    "build": "node scripts/desktop.mjs build",
-    "build:backend": "dotnet build src-dotnet/KVRandom.csproj",
-    "test:backend": "dotnet run --project src-dotnet/tests/KVRandom.Tests.csproj",
-    "test:desktop": "node scripts/smoke-desktop.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build",
     "dev:frontend": "vite",
     "build:frontend": "vite build",
     "preview": "vite preview",
@@ -20,6 +18,7 @@
     "type-check": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:rust": "cargo test --manifest-path=src-tauri/Cargo.toml",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -30,31 +29,41 @@
     "*.{json,md,yml,yaml}": [
       "prettier --write"
     ],
-    "src-dotnet/**/*.cs": [
-      "dotnet format src-dotnet/KVRandom.csproj --include"
+    "src-tauri/**/*.rs": [
+      "cargo fmt --manifest-path=src-tauri/Cargo.toml --"
     ]
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.11.0",
     "naive-ui": "^2.44.1",
-    "vue": "^3.5.42",
+    "vue": "^3.5.17",
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.1",
+    "@tauri-apps/cli": "^2.11.1",
     "@types/node": "^25.9.1",
     "@vitejs/plugin-vue": "^6.0.5",
-    "@vue/test-utils": "^2.4.10",
+    "@vue/eslint-config-typescript": "^14.3.0",
+    "@vue/test-utils": "^2.6.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-vue": "^10.11.1",
-    "happy-dom": "^20.9.0",
+    "eslint-plugin-vue": "^9.32.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^15.4.3",
     "prettier": "^3.4.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.20.0",
-    "vite": "^8.0.16",
-    "vitest": "^4.1.11",
+    "vite": "^8.0.8",
+    "vitest": "^4.1.7",
     "vue-tsc": "^3.3.1"
+  },
+  "overrides": {
+    "js-beautify": {
+      "editorconfig": "^4.0.3",
+      "glob": "^15.0.14",
+      "minimatch": "^11.0.26"
+    }
   }
 }

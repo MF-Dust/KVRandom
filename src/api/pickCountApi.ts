@@ -1,4 +1,4 @@
-import { invoke, listenEvent, type EventCallback, type Unlisten } from './desktopCore'
+import { invoke, listenEvent, type EventCallback, type Unlisten } from './tauriCore'
 import type { PickCountDialogConfig, PickCountOpenPayload } from '@/types'
 
 export const pickCountApi = {
@@ -15,3 +15,5 @@ export const pickCountApi = {
   onStopBgm: (callback: EventCallback<void>): Unlisten =>
     listenEvent<void>('pick-count-stop-bgm', callback),
 }
+
+export type PickCountApi = typeof pickCountApi

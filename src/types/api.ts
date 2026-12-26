@@ -1,6 +1,16 @@
 /**
- * Desktop command input/output types. Names match src-dotnet/DesktopHost.cs.
+ * API command input/output types. Names mirror #[tauri::command] signatures
+ * in src-tauri/src/commands/.
  */
+
+import type {
+  AppConfig,
+  FloatingButtonConfig,
+  PickCountDialogConfig,
+  PickResultDialogConfig,
+  StudentListParseResult,
+} from './config'
+import type { PickedStudent, Student, ApiResult } from './domain'
 
 // ---------- App / system ----------
 
@@ -21,4 +31,16 @@ export interface UpdateResult {
   localVersion: string
   remoteVersion?: string
   debug: string[]
+}
+
+// Re-exports useful for API modules
+export type {
+  AppConfig,
+  FloatingButtonConfig,
+  PickCountDialogConfig,
+  PickResultDialogConfig,
+  StudentListParseResult,
+  PickedStudent,
+  Student,
+  ApiResult,
 }

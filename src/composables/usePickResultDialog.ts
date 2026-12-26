@@ -39,6 +39,7 @@ export function usePickResultDialog() {
   const emptyText = ref('还没有点名结果呢～')
   const confirmButtonText = ref('确认')
   const drawAgainButtonText = ref('再次抽取')
+  const instructionText = closeHintText
   const stageStyle = computed(() => ({
     background: `rgba(0, 0, 0, ${Math.max(0, Math.min(100, backgroundDarknessPercent.value)) / 100})`,
     '--result-card-scale': String(Math.max(0.5, Math.min(2, cardSizePercent.value / 100))),
@@ -51,6 +52,7 @@ export function usePickResultDialog() {
   let closeFadeTimer: ReturnType<typeof setTimeout> | null = null
   let removeOpenListener: (() => void) | null = null
   let removeResetListener: (() => void) | null = null
+  let lastOpenToken: number | null = null
 
   const topRow = computed(() => results.value.slice(0, 5))
   const bottomRow = computed(() => results.value.slice(5))
@@ -87,11 +89,15 @@ export function usePickResultDialog() {
     audioApi.stopGachaSoundSafely()
   }
 
-  const playGachaLoadingSound = async () => {
-    await audioApi.playGachaSound(
-      Math.max(0, Math.min(1, Number(gachaSoundVolume.value) || 0)),
-      gachaSoundPath.value
-    )
+  const playGachaLoadingSound = () => {
+    audioApi
+      .playGachaSound(
+        Math.max(0, Math.min(1, Number(gachaSoundVolume.value) || 0)),
+        gachaSoundPath.value
+      )
+      .catch((error) => {
+        console.warn('Failed to play gacha sound:', error)
+      })
   }
 
   const resetResultState = ({ stopSound = true } = {}) => {
@@ -137,11 +143,14 @@ export function usePickResultDialog() {
   }
 
   const applyResults = (payload: PickResultOpenPayload | { results: unknown[] }) => {
+    const token = Number((payload as PickResultOpenPayload)?.token)
+    if (Number.isFinite(token) && token === lastOpenToken) return
+
     resetResultState({ stopSound: false })
     applySoundConfig((payload as PickResultOpenPayload)?.config)
     results.value = normalizeResults(payload)
-    const token = Number((payload as PickResultOpenPayload)?.token)
     if (Number.isFinite(token)) {
+      lastOpenToken = token
       lastToken.value = token
     }
 
@@ -182,25 +191,33 @@ export function usePickResultDialog() {
     resetResultState()
   }
 
-  const closeResult = async () => {
-    if (isClosing.value) return
+  const closeResult = () => {
+    if (isClosing.value) return Promise.resolve(false)
     isClosing.value = true
-    closeFadeTimer = setTimeout(async () => {
-      resetResultState()
-      await nextTick()
-      await new Promise((resolve) => window.requestAnimationFrame(resolve))
-      pickResultApi.close()
-    }, closeFadeMs.value)
+    return new Promise<boolean>((resolve) => {
+      closeFadeTimer = setTimeout(async () => {
+        closeFadeTimer = null
+        resetResultState()
+        await nextTick()
+        await new Promise((resolveFrame) => window.requestAnimationFrame(resolveFrame))
+        try {
+          await pickResultApi.close()
+        } catch (error) {
+          console.error('Failed to close pick result:', error)
+        }
+        resolve(true)
+      }, closeFadeMs.value)
+    })
   }
 
   const handleStageClick = () => {
     if (!canClose.value || isClosing.value) return
-    closeResult()
+    void closeResult()
   }
 
   const handleKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && canClose.value && !isClosing.value) {
-      closeResult()
+      void closeResult()
     }
   }
 
@@ -209,9 +226,7 @@ export function usePickResultDialog() {
   }
 
   onMounted(async () => {
-    let openedByEvent = false
     removeOpenListener = pickResultApi.onOpen(async (payload) => {
-      openedByEvent = true
       await loadSoundConfig(payload?.config)
       applyResults(payload)
     })
@@ -222,7 +237,9 @@ export function usePickResultDialog() {
 
     await loadSoundConfig()
     const initial = await pickResultApi.getResults()
-    if (!openedByEvent) applyResults({ results: initial })
+    if (lastOpenToken === null) {
+      applyResults({ results: initial })
+    }
   })
 
   onBeforeUnmount(() => {
@@ -238,7 +255,7 @@ export function usePickResultDialog() {
   return {
     results,
     animationKey,
-    instructionText: closeHintText,
+    instructionText,
     stageStyle,
     blueEnvelopeImage,
     goldEnvelopeImage,

@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -58,7 +58,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -103,7 +103,6 @@
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -121,3 +120,77 @@
     }
   }
 </script>
+
+<style scoped>
+  .ba-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .config-card {
+    background: #ffffff;
+    border: 1px solid rgba(18, 138, 250, 0.1);
+    border-radius: var(--ba-card-radius, 12px);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ba-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ba-blue, #128afa);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .ba-form-grid-2,
+  .ba-form-grid-3 {
+    display: grid;
+    gap: 14px;
+  }
+
+  .ba-form-grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ba-form-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ba-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ba-input-action-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .ba-label,
+  .ba-toggle-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a3a5c;
+  }
+
+  .ba-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 768px) {
+    .ba-form-grid-2,
+    .ba-form-grid-3,
+    .ba-input-action-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

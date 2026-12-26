@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -20,7 +20,8 @@
         <span>名单导入～</span>
       </div>
       <p class="ba-card-desc">
-        老师每行写一个名字就好啦～也可以直接导入 CSV 或 TXT 文件，我会自动帮老师整理好的 ♪
+        老师每行写一个名字就好啦～TXT 也支持逗号分隔；CSV
+        文件可以使用「姓名,学院,社团」列，我会自动帮老师整理好的 ♪
       </p>
       <div class="ba-import-actions">
         <n-button type="primary" secondary @click="$emit('import-file')">
@@ -82,11 +83,51 @@
 </script>
 
 <style scoped>
+  .ba-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .config-card {
+    background: #ffffff;
+    border: 1px solid rgba(18, 138, 250, 0.1);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition:
+      box-shadow 0.25s,
+      transform 0.25s;
+  }
+
+  .config-card:hover {
+    box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .ba-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #128afa;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .ba-card-desc {
+    margin: 0;
+    color: #5a7394;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
   .ba-import-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
   }
 </style>

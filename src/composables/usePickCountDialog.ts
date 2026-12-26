@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { invoke } from '../api/desktopCore'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { audioApi } from '../api/audioApi'
 import { pickCountApi } from '../api/pickCountApi'
 import type { PickCountDialogConfig } from '@/types'
@@ -135,11 +135,11 @@ export function usePickCountDialog() {
   }
 
   const isCurrentWindowVisible = async () => {
-    if (!window.__KV_DESKTOP__) {
+    if (!window.__TAURI_INTERNALS__) {
       return false
     }
     try {
-      return await invoke<boolean>('is_window_visible')
+      return await getCurrentWindow().isVisible()
     } catch (_error) {
       return false
     }
@@ -187,6 +187,11 @@ export function usePickCountDialog() {
         }
       } catch (error) {
         console.error('[usePickCountDialog] Dialog action failed:', error)
+        if (action === 'confirm') {
+          isLeaving.value = false
+          isDialogOpen.value = true
+          window.alert(error instanceof Error ? error.message : String(error))
+        }
       }
     }, exitAnimationMs.value)
   }
@@ -251,6 +256,8 @@ export function usePickCountDialog() {
   })
 
   return {
+    MIN_COUNT,
+    MAX_COUNT,
     count,
     playMusic,
     isLeaving,

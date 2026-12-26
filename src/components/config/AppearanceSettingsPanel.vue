@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -36,7 +36,11 @@
 
       <div class="ba-form-item">
         <label class="ba-label">页面背景</label>
-        <n-input v-model:value="config.appearance.pageBackground" />
+        <n-input
+          v-model:value="config.appearance.pageBackground"
+          placeholder="留空使用 Blue Archive 风格背景"
+        />
+        <p class="ba-field-hint">支持 CSS 颜色或渐变；留空时使用内置 BA 场景背景。</p>
       </div>
 
       <div class="ba-form-grid-2">
@@ -64,3 +68,67 @@
 
   const config = useConfigModel()
 </script>
+
+<style scoped>
+  .ba-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .config-card {
+    background: #ffffff;
+    border: 1px solid rgba(18, 138, 250, 0.1);
+    border-radius: var(--ba-card-radius, 12px);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ba-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ba-blue, #128afa);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .ba-form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .ba-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ba-label,
+  .ba-toggle-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a3a5c;
+  }
+
+  .ba-field-hint {
+    margin: 0;
+    font-size: 12px;
+    color: #8ca3bf;
+  }
+
+  .ba-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 768px) {
+    .ba-form-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

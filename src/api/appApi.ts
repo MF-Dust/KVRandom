@@ -1,4 +1,4 @@
-import { invoke, listenEvent, type EventCallback, type Unlisten } from './desktopCore'
+import { invoke, listenEvent, type EventCallback, type Unlisten } from './tauriCore'
 import type {
   AppConfig,
   AppInfo,
@@ -21,6 +21,7 @@ export const appApi = {
   getAppInfo: () => invoke<AppInfo>('get_app_info'),
   checkUpdate: () => invoke<UpdateResult>('check_update'),
   requestAdminElevation: () => invoke<ApiResult>('request_admin_elevation'),
+  openExternalUrl: (url: string) => invoke<void>('open_external_url', { url }),
   createAdminStartupTask: (exePath: string, taskName: string) =>
     invoke<ApiResult>('create_admin_startup_task', { exePath, taskName }),
   getLogs: () => invoke<LogEntryEventPayload[]>('get_logs'),

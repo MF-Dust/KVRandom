@@ -1,7 +1,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { audioApi } from '../api/audioApi'
 import { appApi } from '../api/appApi'
-import type { RecruitConfig, RecruitPool, Student } from '@/types'
+import type { AppConfig, RecruitConfig, RecruitPool, Student } from '@/types'
 import { createDefaultConfig } from '../configDefaults'
 
 const WEIGHT_BOOST_GAMMA = 1.5
@@ -53,17 +53,32 @@ export function useRecruitPools() {
     return ((effectiveWeight / totalBoostedWeight.value) * 100).toFixed(2)
   }
 
+  const clampActivePoolIndex = () => {
+    if (pools.value.length === 0) {
+      activePoolIndex.value = 0
+    } else if (activePoolIndex.value < 0) {
+      activePoolIndex.value = 0
+    } else if (activePoolIndex.value >= pools.value.length) {
+      activePoolIndex.value = pools.value.length - 1
+    }
+  }
+
   const switchPool = (idx: number) => {
+    if (idx < 0 || idx >= pools.value.length) return
     activePoolIndex.value = idx
     audioApi.playClickSoundSafely()
   }
 
+  const applyConfig = (cfg: AppConfig) => {
+    pools.value = cfg.recruitPools || []
+    students.value = cfg.studentList || []
+    recruitConfig.value = cfg.recruitConfig
+    clampActivePoolIndex()
+  }
+
   const loadConfig = async () => {
     try {
-      const cfg = await appApi.getConfig()
-      pools.value = cfg.recruitPools || []
-      students.value = cfg.studentList || []
-      recruitConfig.value = cfg.recruitConfig
+      applyConfig(await appApi.getConfig())
     } catch (err) {
       console.error('Failed to load recruit config:', err)
     }
@@ -75,9 +90,7 @@ export function useRecruitPools() {
     await loadConfig()
 
     removeConfigListener = appApi.onConfigUpdated((cfg) => {
-      pools.value = cfg.recruitPools || []
-      students.value = cfg.studentList || []
-      recruitConfig.value = cfg.recruitConfig
+      applyConfig(cfg)
     })
   })
 
@@ -95,6 +108,8 @@ export function useRecruitPools() {
     recruitConfig,
     currentPool,
     sortedStudents,
+    totalBoostedWeight,
+    getBoostedWeight,
     getBoostMultiplier,
     calculateProb,
     switchPool,

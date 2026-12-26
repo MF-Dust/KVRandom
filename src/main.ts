@@ -1,10 +1,17 @@
 import { createApp } from 'vue'
-import './styles/tokens.css'
-import './styles/ui.css'
 import App from './App.vue'
 import router from './router'
 import { logApi } from './api/logApi'
-import { notifyRendererReady } from './api/desktopCore'
+
+import './ba/assets/ba.css'
+import './ba/assets/ba-content.css'
+import './ba/assets/ba-variants.css'
+import './style.css'
+import { installBaEffects } from './ba/effects'
+
+const logToMain = (level: string, text: string) => {
+  logApi.send(level, text)
+}
 
 ;(['warn', 'error'] as const).forEach((method) => {
   const original = console[method].bind(console)
@@ -20,17 +27,20 @@ import { notifyRendererReady } from './api/desktopCore'
       })
       .join(' ')
       .slice(0, 800)
-    logApi.send(method, text)
+    logToMain(method, text)
     original(...args)
   }
 })
 
-// Browser-only preview opens settings; desktop windows keep their assigned route.
-if (!window.__KV_DESKTOP__ && window.location.hash === '') {
+// If accessed outside the Tauri shell during frontend preview, redirect straight to config.
+const isTauri = window.__TAURI_INTERNALS__ !== undefined
+if (!isTauri && window.location.hash === '') {
   router.push('/config')
 }
 
-const app = createApp(App).use(router)
-await router.isReady()
-app.mount('#app')
-notifyRendererReady()
+const initialRoute = window.location.hash.replace(/^#/, '') || '/'
+if (!isTauri || initialRoute !== '/') {
+  installBaEffects()
+}
+
+createApp(App).use(router).mount('#app')
