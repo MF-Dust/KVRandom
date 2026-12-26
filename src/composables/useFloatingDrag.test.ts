@@ -67,6 +67,7 @@ describe('floating drag', () => {
     expect(floatingButtonApi.endDrag).not.toHaveBeenCalled()
     release()
     await settle()
+    expect(floatingButtonApi.endDrag).toHaveBeenCalledOnce()
     expect(drag.isDragging.value).toBe(false)
     expect(emit).not.toHaveBeenCalled()
   })

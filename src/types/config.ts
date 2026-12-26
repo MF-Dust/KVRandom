@@ -1,6 +1,6 @@
 /**
  * Application configuration types. Field names are kept in camelCase to match
- * the C# backend JSON/YAML schema (src-dotnet/ConfigStore.cs).
+ * serde output from the Rust backend (src-tauri/src/config.rs).
  */
 
 import type { Student } from './domain'
@@ -83,6 +83,7 @@ export interface RecruitConfig {
   replenishTitleText: string
   replenishConfirmText: string
   replenishCancelText: string
+  /** Legacy display strings kept for YAML compatibility; the recruit resource bar uses the simulated inventory values. */
   apDisplay: string
   creditDisplay: string
   pyroxeneDisplay: string

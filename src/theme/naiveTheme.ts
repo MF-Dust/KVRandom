@@ -1,6 +1,6 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
 
-/** Default Blue Archive brand blue, mirrored by `--ba-blue` in styles/tokens.css. */
+/** Default Blue Archive brand blue, also used by the settings-page fallback tokens. */
 export const DEFAULT_THEME_COLOR = '#128afa'
 
 type Rgb = [number, number, number]
@@ -93,7 +93,8 @@ export function createNaiveThemeOverrides(themeColor?: string | null): GlobalThe
       dividerColor: LINE_SOFT,
       borderRadius: '6px',
       borderRadiusSmall: '4px',
-      fontFamily: 'var(--ba-font)',
+      fontFamily:
+        'var(--ba-font-family, "BA Rounded", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif)',
       fontWeightStrong: '700',
       fontSize: '14px',
     },

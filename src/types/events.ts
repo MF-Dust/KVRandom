@@ -1,5 +1,5 @@
 /**
- * Desktop event payload types — emitted by src-dotnet/DesktopHost.cs.
+ * Tauri event payload types — matches Serialize structs in src-tauri/src/models.rs.
  */
 
 import type { PickCountDialogConfig, PickResultDialogConfig } from './config'

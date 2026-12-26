@@ -27,6 +27,8 @@ export function useRecruitGacha(
   currentPool: Ref<RecruitPool | null>
 ) {
   const showResultOverlay = ref(false)
+  let isDrawing = false
+  let isExecutingDraw = false
   let isSelecting = false
 
   const resolvePayment = (count: number): RecruitPayment | null => {
@@ -52,9 +54,14 @@ export function useRecruitGacha(
     saveCurrencies()
   }
 
+  const showActionError = (error: unknown) => {
+    window.alert(error instanceof Error ? error.message : String(error))
+  }
+
   const handleGacha = async (count: number) => {
     audioApi.playClickSoundSafely()
 
+    if (isDrawing) return
     if (students.value.length === 0) {
       alert('老师，名单中还没有任何成员哦！先去设置面板「导入名单」吧～')
       return
@@ -77,12 +84,18 @@ export function useRecruitGacha(
       return
     }
 
+    isDrawing = true
     const executeRecruit = async () => {
+      isExecutingDraw = true
       try {
         await pickCountApi.confirm(count, false, 'recruit', poolId)
         commitPayment(payment)
       } catch (err) {
         console.error('Failed to trigger recruit draw:', err)
+        showActionError(err)
+      } finally {
+        isExecutingDraw = false
+        isDrawing = false
       }
     }
 
@@ -125,6 +138,7 @@ export function useRecruitGacha(
         saveCurrencies()
       } catch (err) {
         console.error('Failed to trigger selection:', err)
+        showActionError(err)
       } finally {
         isSelecting = false
       }
@@ -137,9 +151,16 @@ export function useRecruitGacha(
     }
   }
 
+  const cancelPendingDraw = () => {
+    if (!isExecutingDraw) {
+      isDrawing = false
+    }
+  }
+
   return {
     showResultOverlay,
     handleGacha,
     confirmStudentSelection,
+    cancelPendingDraw,
   }
 }

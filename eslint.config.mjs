@@ -1,15 +1,15 @@
 import vue from 'eslint-plugin-vue'
-import tseslint from 'typescript-eslint'
+import vueTsConfig from '@vue/eslint-config-typescript'
 import prettier from 'eslint-config-prettier'
 
 export default [
   {
     ignores: [
       'dist/**',
-      'src-dotnet/**/bin/**',
-      'src-dotnet/**/obj/**',
-      'release/**',
+      'src-tauri/target/**',
+      'src-tauri/gen/**',
       'node_modules/**',
+      'src/ba/assets/**',
       '.claude/**',
       '*.config.mjs',
       '*.config.js',
@@ -17,20 +17,8 @@ export default [
       '*.config.mts',
     ],
   },
-  ...tseslint.configs.recommended,
   ...vue.configs['flat/recommended'],
-  {
-    files: ['**/*.vue'],
-    languageOptions: {
-      parserOptions: {
-        parser: tseslint.parser,
-        extraFileExtensions: ['.vue'],
-      },
-    },
-    rules: {
-      'vue/block-lang': ['error', { script: { lang: ['ts'], allowNoLang: false } }],
-    },
-  },
+  ...vueTsConfig(),
   prettier,
   {
     files: ['**/*.{ts,vue}'],

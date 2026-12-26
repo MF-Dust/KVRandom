@@ -1,9 +1,7 @@
 /node_modules
 /dist
-/src-dotnet/**/bin/
-/src-dotnet/**/obj/
-/release/
-/artifacts/
+/src-tauri/gen
+/src-tauri/target
 
 # Local runtime/config overrides
 config.local.yml

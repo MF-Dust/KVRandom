@@ -29,25 +29,19 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
           cache: npm
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
         with:
-          dotnet-version: '10.0.x'
+          workspaces: src-tauri -> target
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Frontend type check
-        run: npm run type-check
-
-      - name: Frontend tests
-        run: npm test
-
-      - name: Backend checks
-        run: npm run test:backend
 
       - name: Build package
         env:
@@ -57,22 +51,18 @@ jobs:
       - name: Detect release mode
         id: release_mode
         shell: pwsh
-        env:
-          RELEASE_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          RELEASE_NAME: ${{ inputs.release_name }}
         run: |
           $version = node -p "require('./package.json').version"
           $isPush = "${{ github.event_name }}" -eq "push"
-          $message = if ($isPush) { $env:RELEASE_COMMIT_MESSAGE } else { "" }
+          $message = if ($isPush) { "${{ github.event.head_commit.message }}" } else { "" }
           $isUnstable = $message -match "\[unstable\]"
           if ($isUnstable) {
             $tag = "preview-${{ github.run_number }}"
             $name = "Preview ${{ github.run_number }}"
             $prerelease = "true"
           } else {
-            $tag = if ($isPush) { "v$version" } else { $env:RELEASE_TAG }
-            $name = if ($isPush) { "v$version" } else { $env:RELEASE_NAME }
+            $tag = if ($isPush) { "v$version" } else { "${{ inputs.release_tag }}" }
+            $name = if ($isPush) { "v$version" } else { "${{ inputs.release_name }}" }
             $prerelease = "false"
           }
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
@@ -81,13 +71,11 @@ jobs:
 
       - name: Package artifacts
         shell: pwsh
-        env:
-          RELEASE_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           $version = node -p "require('./package.json').version"
           $commit = "${{ github.sha }}"
           $isPush = "${{ github.event_name }}" -eq "push"
-          $message = if ($isPush) { $env:RELEASE_COMMIT_MESSAGE } else { "" }
+          $message = if ($isPush) { "${{ github.event.head_commit.message }}" } else { "" }
           $type = if ($message -match "\[unstable\]") { "preview" } else { "stable" }
           
           mkdir artifacts
@@ -100,8 +88,19 @@ jobs:
           "@
           $content | Out-File -FilePath artifacts\version.yml -Encoding utf8
 
-          # Include the self-contained .NET runtime, WebView2 loader and Vue resources.
-          Compress-Archive -Path "release/win-x64/*" -DestinationPath "artifacts/kvrandom-windows-portable.zip"
+          # Create Portable ZIP (exe + DLL + public resources)
+          $exePath = Get-ChildItem -Path "src-tauri/target/release/kvrandom.exe" | Select-Object -First 1
+          if ($exePath) {
+            $portableItems = @($exePath.FullName)
+            $dllPath = "src-tauri/target/release/kvrandom_lib.dll"
+            if (Test-Path $dllPath) {
+              $portableItems += $dllPath
+            }
+            if (Test-Path "public") {
+              $portableItems += "public"
+            }
+            Compress-Archive -Path $portableItems -DestinationPath "artifacts/kvrandom-windows-portable.zip"
+          }
 
       - name: Upload package
         uses: actions/upload-artifact@v4

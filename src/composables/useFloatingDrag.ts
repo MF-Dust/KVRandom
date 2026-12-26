@@ -94,6 +94,24 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     }
   }
 
+  const capturePointer = (target: Element | null, pointerId: number) => {
+    try {
+      target?.setPointerCapture?.(pointerId)
+    } catch (error) {
+      console.warn('Floating pointer capture failed:', error)
+    }
+  }
+
+  const releasePointer = (target: Element | null, pointerId: number) => {
+    try {
+      if (target?.hasPointerCapture?.(pointerId)) {
+        target.releasePointerCapture(pointerId)
+      }
+    } catch (error) {
+      console.warn('Floating pointer release failed:', error)
+    }
+  }
+
   const handlePointerDown = (event: PointerEvent) => {
     if (nativeDragging) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -106,10 +124,7 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     pendingDx.value = 0
     pendingDy.value = 0
     cancelScheduledMove()
-    const target = event.currentTarget as Element | null
-    if (target && 'setPointerCapture' in target) {
-      target.setPointerCapture(event.pointerId)
-    }
+    capturePointer(event.currentTarget as Element | null, event.pointerId)
   }
 
   const handlePointerMove = (event: PointerEvent) => {
@@ -127,11 +142,10 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
       if (event.pointerType === 'mouse') {
         nativeDragging = true
         const target = event.currentTarget as Element | null
-        if (target?.hasPointerCapture?.(event.pointerId)) {
-          target.releasePointerCapture(event.pointerId)
-        }
+        releasePointer(target, event.pointerId)
         floatingButtonApi
           .dragMouse()
+          .then(() => floatingButtonApi.endDrag())
           .catch((error) => {
             console.warn('Floating native drag failed:', error)
           })
@@ -175,10 +189,7 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     pointerDown.value = false
     activePointerId.value = null
     isDragging.value = false
-    const target = event.currentTarget as Element | null
-    if (target && 'releasePointerCapture' in target) {
-      target.releasePointerCapture(event.pointerId)
-    }
+    releasePointer(event.currentTarget as Element | null, event.pointerId)
     if (finishDrag) {
       await finishDrag
     }

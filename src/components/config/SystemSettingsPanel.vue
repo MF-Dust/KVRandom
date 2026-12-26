@@ -5,7 +5,7 @@
     </p>
 
     <!-- 管理员置顶 -->
-    <div class="ba-card ba-card-amber">
+    <div class="config-card ba-card-amber">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -50,7 +50,7 @@
     </div>
 
     <!-- 开机启动 -->
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -102,7 +102,7 @@
     </div>
 
     <!-- 检查更新 -->
-    <div class="ba-card ba-card-pink">
+    <div class="config-card ba-card-purple">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -138,22 +138,18 @@
         <n-button
           v-if="updateState.commitUrl"
           text
-          tag="a"
-          :href="updateState.commitUrl"
-          target="_blank"
           type="primary"
           size="small"
+          @click="openUpdateLink(updateState.commitUrl)"
         >
           看看这次更新～
         </n-button>
         <n-button
           v-if="updateState.releaseUrl"
           text
-          tag="a"
-          :href="updateState.releaseUrl"
-          target="_blank"
           type="primary"
           size="small"
+          @click="openUpdateLink(updateState.releaseUrl)"
         >
           去发布页面看看～
         </n-button>
@@ -161,7 +157,7 @@
     </div>
 
     <!-- 字体设置 -->
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -217,6 +213,18 @@
   defineEmits(['request-admin-elevation', 'create-admin-startup-task', 'check-update'])
 
   const config = useConfigModel()
+
+  const openUpdateLink = (url: string) => {
+    if (window.__TAURI_INTERNALS__) {
+      appApi.openExternalUrl(url).catch((error) => {
+        console.error('打开外部链接失败:', error)
+        window.alert('打开外部链接失败啦...老师可以手动复制链接查看～')
+      })
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+  }
+
   const fontOptions = ref<{ label: string; value: string }[]>([
     { label: '系统默认字体', value: '' },
     { label: '微软雅黑 (Microsoft YaHei)', value: 'Microsoft YaHei UI' },
@@ -245,6 +253,108 @@
 </script>
 
 <style scoped>
+  .ba-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ba-section-hint {
+    margin: 0;
+    color: #5a7394;
+    font-size: 13px;
+    line-height: 1.65;
+    padding: 0 4px;
+  }
+
+  .config-card {
+    background: #ffffff;
+    border: 1px solid rgba(18, 138, 250, 0.1);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition:
+      box-shadow 0.25s,
+      transform 0.25s;
+  }
+
+  .config-card:hover {
+    box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .ba-card-amber {
+    border-color: rgba(243, 185, 0, 0.2);
+    background: linear-gradient(180deg, #fffef8 0%, #ffffff 100%);
+  }
+
+  .ba-card-amber .ba-card-header {
+    color: #c48f00;
+  }
+
+  .ba-card-purple {
+    border-color: rgba(139, 92, 246, 0.15);
+    background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%);
+  }
+
+  .ba-card-purple .ba-card-header {
+    color: #7c3aed;
+  }
+
+  .ba-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #128afa;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .ba-card-desc {
+    margin: 0;
+    color: #5a7394;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .ba-toggle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .ba-toggle-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ba-toggle-label {
+    font-size: 14px;
+    color: #1a3a5c;
+    font-weight: 500;
+  }
+
+  .ba-toggle-hint {
+    font-size: 12px;
+    color: #8ca3bf;
+    line-height: 1.5;
+  }
+
+  .ba-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ba-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a3a5c;
+  }
+
   .ba-update-row {
     display: flex;
     align-items: center;
@@ -252,32 +362,30 @@
   }
 
   .ba-update-status {
-    color: var(--ba-muted);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
+    color: #5a7394;
   }
 
   .ba-status-update {
-    color: var(--ba-blue-strong);
+    color: #1b5fd1;
   }
-
   .ba-status-ok {
-    color: #23915c;
+    color: #2f7d4b;
   }
-
   .ba-status-error {
-    color: #cf3c58;
+    color: #c24040;
   }
 
   .ba-update-detail {
     padding: 10px 14px;
-    border: 1px solid var(--ba-line-soft);
-    border-radius: var(--ba-radius-sm);
-    background: var(--ba-surface-soft);
-    color: var(--ba-muted);
+    border: 1px solid #e8f0f8;
+    border-radius: 8px;
+    background: #f8fbff;
     font-size: 12px;
-    line-height: 1.6;
+    color: #5a7394;
     white-space: pre-wrap;
+    line-height: 1.6;
   }
 
   .ba-update-links {
@@ -286,26 +394,27 @@
   }
 
   .ba-font-preview {
+    margin-top: 8px;
+    padding: 12px 16px;
+    border: 1px dashed rgba(18, 138, 250, 0.2);
+    border-radius: 8px;
+    background: #fcfdfe;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    margin-top: 6px;
-    padding: 12px 16px;
-    border: 1px dashed color-mix(in srgb, var(--ba-blue) 30%, var(--ba-line));
-    border-radius: var(--ba-radius-sm);
-    background: var(--ba-surface-soft);
   }
 
   .ba-preview-label {
-    color: var(--ba-subtle);
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    color: #8ca3bf;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
   }
 
   .ba-preview-text {
-    color: var(--ba-ink);
     font-size: 15px;
+    color: #1a3a5c;
     font-weight: 500;
   }
 </style>

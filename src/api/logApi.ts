@@ -1,4 +1,4 @@
-import { invoke } from './desktopCore'
+import { invoke } from './tauriCore'
 import type { LogLevel } from '@/types'
 
 export const logApi = {
@@ -8,3 +8,5 @@ export const logApi = {
     invoke('renderer_log', { level, text: safeText }).catch(() => {})
   },
 }
+
+export type LogApi = typeof logApi

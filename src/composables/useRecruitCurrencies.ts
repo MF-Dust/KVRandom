@@ -21,11 +21,13 @@ const REPLENISH_CONFIG = {
   ticket: {
     amount: 1,
     operation: 'add' as const,
-    cost: { currency: 'credit' as const, amount: 30000000 },
+    cost: { currency: 'credit' as const, amount: 30_000_000 },
   },
 } as const
 
 type ReplenishTarget = keyof typeof REPLENISH_CONFIG
+
+export const SELECTION_TICKET_CREDIT_COST = REPLENISH_CONFIG.ticket.cost.amount
 
 const STORAGE_KEY = 'ba_recruit_currencies'
 
@@ -46,18 +48,23 @@ export function useRecruitCurrencies() {
   const showReplenishDialog = ref(false)
   const replenishTarget = ref('')
 
+  const readCurrencyValue = (value: unknown, fallback: number) => {
+    const numeric = Number(value)
+    return Number.isFinite(numeric) ? Math.max(0, Math.floor(numeric)) : fallback
+  }
+
   const loadCurrencies = () => {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
       try {
         const parsed = JSON.parse(saved)
         currencies.value = {
-          pyroxene: parsed.pyroxene ?? 12000,
-          credit: parsed.credit ?? 50000000,
-          ap: parsed.ap ?? 120,
-          selectionTicket: parsed.selectionTicket ?? 1,
-          recruitTicket1: parsed.recruitTicket1 ?? 5,
-          recruitTicket10: parsed.recruitTicket10 ?? 1,
+          pyroxene: readCurrencyValue(parsed?.pyroxene, 12000),
+          credit: readCurrencyValue(parsed?.credit, 50000000),
+          ap: readCurrencyValue(parsed?.ap, 120),
+          selectionTicket: readCurrencyValue(parsed?.selectionTicket, 1),
+          recruitTicket1: readCurrencyValue(parsed?.recruitTicket1, 5),
+          recruitTicket10: readCurrencyValue(parsed?.recruitTicket10, 1),
         }
       } catch (err) {
         console.error('Failed to parse saved currencies:', err)
