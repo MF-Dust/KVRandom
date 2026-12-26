@@ -12,7 +12,7 @@ pub(crate) use store::{
     current_config_signature, get_system_fonts_impl, load_config, load_config_with_signature,
     save_config, save_student_list,
 };
-pub(crate) use student_parse::parse_student_list_text_impl;
+pub(crate) use student_parse::{parse_student_list_csv_impl, parse_student_list_text_impl};
 
 pub(crate) const ADMIN_TASK_DEFAULT_NAME: &str = "KVRandom (Admin)";
 pub(crate) const MIN_PICK_COUNT: i32 = 1;
@@ -341,8 +341,7 @@ impl Default for AppearanceConfig {
         Self {
             theme_color: "#128afa".to_string(),
             accent_color: "#ffd84d".to_string(),
-            page_background: "linear-gradient(160deg, #f0f7ff 0%, #e6f1ff 40%, #f5f9ff 100%)"
-                .to_string(),
+            page_background: String::new(),
             card_radius_px: 12.0,
             compact_mode: false,
         }
@@ -597,5 +596,49 @@ pub(crate) fn config_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn escape_yaml_string(value: &str) -> String {
-    value.replace('\\', "\\\\").replace('"', "\\\"")
+    let mut escaped = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            ch if ch.is_control() => {
+                let code = ch as u32;
+                if code <= 0xff {
+                    escaped.push_str(&format!("\\x{code:02X}"));
+                } else if code <= 0xffff {
+                    escaped.push_str(&format!("\\u{code:04X}"));
+                } else {
+                    escaped.push_str(&format!("\\U{code:08X}"));
+                }
+            }
+            ch => escaped.push(ch),
+        }
+    }
+    escaped
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape_yaml_string;
+
+    #[test]
+    fn escape_yaml_string_escapes_quotes_backslashes_and_control_characters() {
+        assert_eq!(escape_yaml_string("a\"b\\c\nd\t"), "a\\\"b\\\\c\\nd\\t");
+        assert_eq!(escape_yaml_string("普通文本"), "普通文本");
+        assert_eq!(escape_yaml_string("\u{7}"), "\\x07");
+    }
+
+    #[test]
+    fn escaped_yaml_round_trips_through_serde() {
+        let value = "第一行\n第二行 \"quoted\" \\ path";
+        let yaml = format!("value: \"{}\"", escape_yaml_string(value));
+        let parsed: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+        assert_eq!(
+            parsed.get("value").and_then(|item| item.as_str()),
+            Some(value)
+        );
+    }
 }

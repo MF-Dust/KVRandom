@@ -27,6 +27,9 @@ export function useRecruitGacha(
   currentPool: Ref<RecruitPool | null>
 ) {
   const showResultOverlay = ref(false)
+  let isDrawing = false
+  let isExecutingDraw = false
+  let isSelecting = false
 
   const resolvePayment = (count: number): RecruitPayment | null => {
     if (count === 1) {
@@ -51,9 +54,14 @@ export function useRecruitGacha(
     saveCurrencies()
   }
 
+  const showActionError = (error: unknown) => {
+    window.alert(error instanceof Error ? error.message : String(error))
+  }
+
   const handleGacha = async (count: number) => {
     audioApi.playClickSoundSafely()
 
+    if (isDrawing) return
     if (students.value.length === 0) {
       alert('老师，名单中还没有任何成员哦！先去设置面板「导入名单」吧～')
       return
@@ -76,12 +84,18 @@ export function useRecruitGacha(
       return
     }
 
+    isDrawing = true
     const executeRecruit = async () => {
+      isExecutingDraw = true
       try {
         await pickCountApi.confirm(count, false, 'recruit', poolId)
         commitPayment(payment)
       } catch (err) {
         console.error('Failed to trigger recruit draw:', err)
+        showActionError(err)
+      } finally {
+        isExecutingDraw = false
+        isDrawing = false
       }
     }
 
@@ -96,7 +110,7 @@ export function useRecruitGacha(
     selectedStudent: Ref<Student | null>,
     closeSelectionModal: () => void
   ) => {
-    if (!selectedStudent.value) return
+    if (!selectedStudent.value || isSelecting) return
 
     audioApi.playClickSoundSafely()
 
@@ -106,14 +120,27 @@ export function useRecruitGacha(
       return
     }
 
+    if (!(currencies.value.selectionTicket > 0)) {
+      alert('老师，您手头上没有自选券了哦，点击左侧按钮可以购买一张自选券～')
+      return
+    }
+
     const studentName = selectedStudent.value.name
     closeSelectionModal()
 
     const executeSelection = async () => {
+      // 等待视频时券数可能改变；只锁住真正的后台提交。
+      if (isSelecting || !(currencies.value.selectionTicket > 0)) return
+      isSelecting = true
       try {
         await recruitApi.confirmSelectStudent(studentName, 'recruit', poolId)
+        currencies.value.selectionTicket -= 1
+        saveCurrencies()
       } catch (err) {
         console.error('Failed to trigger selection:', err)
+        showActionError(err)
+      } finally {
+        isSelecting = false
       }
     }
 
@@ -124,9 +151,16 @@ export function useRecruitGacha(
     }
   }
 
+  const cancelPendingDraw = () => {
+    if (!isExecutingDraw) {
+      isDrawing = false
+    }
+  }
+
   return {
     showResultOverlay,
     handleGacha,
     confirmStudentSelection,
+    cancelPendingDraw,
   }
 }

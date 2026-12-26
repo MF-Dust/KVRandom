@@ -36,6 +36,15 @@ pub(crate) async fn floating_button_clicked(app: AppHandle) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub(crate) async fn floating_button_drag_mouse(window: WebviewWindow) -> AppResult<()> {
+    tauri::async_runtime::spawn_blocking(move || -> AppResult<()> {
+        window.start_dragging()?;
+        Ok(())
+    })
+    .await?
+}
+
+#[tauri::command]
 pub(crate) async fn floating_button_drag_start(window: WebviewWindow) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || -> AppResult<()> {
         let state = window.state::<AppState>();
@@ -105,10 +114,10 @@ pub(crate) async fn floating_button_drag_end(app: AppHandle) -> AppResult<()> {
 #[tauri::command]
 pub(crate) async fn floating_button_set_ignore_mouse(
     window: WebviewWindow,
-    _ignore: bool,
+    ignore: bool,
 ) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || -> AppResult<()> {
-        window.set_ignore_cursor_events(false)?;
+        window.set_ignore_cursor_events(ignore)?;
         Ok(())
     })
     .await?

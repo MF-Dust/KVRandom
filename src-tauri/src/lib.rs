@@ -82,6 +82,7 @@ pub fn run() {
                     initial_config.clone(),
                     initial_config_signature,
                 )),
+                config_write: Mutex::new(()),
                 audio: AudioController::new(&app_handle),
                 _single_instance_guard: single_instance_guard,
             });
@@ -117,6 +118,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::floating::get_floating_button_config,
             commands::floating::floating_button_clicked,
+            commands::floating::floating_button_drag_mouse,
             commands::floating::floating_button_drag_start,
             commands::floating::floating_button_drag_move,
             commands::floating::floating_button_drag_end,
@@ -145,6 +147,7 @@ pub fn run() {
             commands::system::get_app_info,
             commands::system::check_update,
             commands::system::request_admin_elevation,
+            commands::system::open_external_url,
             commands::system::create_admin_startup_task,
             commands::log::renderer_log,
             commands::log::get_logs,

@@ -14,8 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-chrono = { version = "0.4", features = ["serde"] }
-rand = "0.8"
+rand = "0.9"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rfd = "0.16"
 rodio = "0.19"
@@ -24,9 +23,9 @@ serde_json = "1"
 serde_yaml = "0.9"
 tauri = { version = "2", features = ["tray-icon"] }
 thiserror = "1"
+time = { version = "0.3", features = ["formatting"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }
 
 [profile.release]
 lto = "fat"
@@ -35,5 +34,6 @@ strip = true
 panic = "abort"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
 winreg = "0.52"
 

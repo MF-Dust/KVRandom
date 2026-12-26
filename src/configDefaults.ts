@@ -76,7 +76,7 @@ export const createDefaultConfig = (): AppConfig => ({
   appearance: {
     themeColor: '#128afa',
     accentColor: '#ffd84d',
-    pageBackground: 'linear-gradient(160deg, #f0f7ff 0%, #e6f1ff 40%, #f5f9ff 100%)',
+    pageBackground: '',
     cardRadiusPx: 12,
     compactMode: false,
   },
@@ -98,6 +98,7 @@ export const createDefaultConfig = (): AppConfig => ({
     recruitTicket10Display: 'INF',
     recruitTicket1Display: 'INF',
     selectTicketDisplay: 'INF',
+    autoSkipVideo: false,
   },
   webConfig: {
     adminTopmostEnabled: false,

@@ -4,6 +4,7 @@
   "description": "KVRandom - 阿罗娜的点名工具～",
   "author": "HydrogenRua",
   "license": "AGPL-3.0-only",
+  "type": "module",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
@@ -44,11 +45,11 @@
     "@types/node": "^25.9.1",
     "@vitejs/plugin-vue": "^6.0.5",
     "@vue/eslint-config-typescript": "^14.3.0",
-    "@vue/test-utils": "^2.4.10",
+    "@vue/test-utils": "^2.6.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-vue": "^9.32.0",
-    "happy-dom": "^20.9.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^15.4.3",
     "prettier": "^3.4.2",
@@ -57,5 +58,12 @@
     "vite": "^8.0.8",
     "vitest": "^4.1.7",
     "vue-tsc": "^3.3.1"
+  },
+  "overrides": {
+    "js-beautify": {
+      "editorconfig": "^4.0.3",
+      "glob": "^15.0.14",
+      "minimatch": "^11.0.26"
+    }
   }
 }

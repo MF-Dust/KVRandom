@@ -106,6 +106,9 @@ pub(crate) enum AppError {
     #[error("Window operation failed: {0}")]
     Window(String),
 
+    #[error("阿罗娜还在处理上一次抽取...请稍等一下～")]
+    DrawInProgress,
+
     // ===== State Errors =====
     #[error("Failed to acquire state lock")]
     StateLocked,
@@ -186,6 +189,8 @@ impl AppError {
             AppError::WindowNotFound { .. } => "window_not_found",
             AppError::WindowCreate { .. } => "window_create",
             AppError::Window(_) => "window",
+
+            AppError::DrawInProgress => "draw_in_progress",
 
             // State errors
             AppError::StateLocked => "state_locked",

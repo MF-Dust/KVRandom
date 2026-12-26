@@ -74,6 +74,7 @@
       'FZLanTingYuan-R-GBK',
       'Microsoft YaHei UI',
       'PingFang SC',
+      'Noto Sans CJK SC',
       sans-serif
     );
   }

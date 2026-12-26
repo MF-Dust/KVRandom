@@ -9,6 +9,7 @@ export default [
       'src-tauri/target/**',
       'src-tauri/gen/**',
       'node_modules/**',
+      'src/ba/assets/**',
       '.claude/**',
       '*.config.mjs',
       '*.config.js',

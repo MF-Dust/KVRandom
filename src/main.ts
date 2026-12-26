@@ -3,7 +3,11 @@ import App from './App.vue'
 import router from './router'
 import { logApi } from './api/logApi'
 
+import './ba/assets/ba.css'
+import './ba/assets/ba-content.css'
+import './ba/assets/ba-variants.css'
 import './style.css'
+import { installBaEffects } from './ba/effects'
 
 const logToMain = (level: string, text: string) => {
   logApi.send(level, text)
@@ -32,6 +36,11 @@ const logToMain = (level: string, text: string) => {
 const isTauri = window.__TAURI_INTERNALS__ !== undefined
 if (!isTauri && window.location.hash === '') {
   router.push('/config')
+}
+
+const initialRoute = window.location.hash.replace(/^#/, '') || '/'
+if (!isTauri || initialRoute !== '/') {
+  installBaEffects()
 }
 
 createApp(App).use(router).mount('#app')

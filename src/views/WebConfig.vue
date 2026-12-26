@@ -1,45 +1,28 @@
 <template>
   <n-config-provider :theme-overrides="baTheme">
     <main
-      class="ba-page"
+      class="ba-page ba-theme ba-shell"
       :class="{ 'is-compact': config.appearance.compactMode }"
       :style="pageStyle"
     >
-      <!-- Cross-hatch background decorations -->
-      <div class="ba-bg-grid"></div>
-      <div class="ba-bg-circle ba-bg-circle-1"></div>
-      <div class="ba-bg-circle ba-bg-circle-2"></div>
-
-      <div class="ba-shell">
+      <div class="config-shell">
         <!-- Sidebar -->
         <aside class="ba-sidebar">
           <div class="ba-sidebar-brand">
-            <div class="ba-logo">
-              <svg
-                viewBox="0 0 24 24"
-                width="22"
-                height="22"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <polygon
-                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-                />
-              </svg>
-            </div>
-            <div class="ba-brand-text">
-              <h1>KVRandom</h1>
-              <p>阿罗娜的设置面板～</p>
-            </div>
+            <h1 class="ba-brand-title">
+              <img class="ba-brand-logo" src="/image/kvrandom-title.png" alt="KVRandom" />
+            </h1>
+            <p class="ba-brand-subtitle">阿罗娜的设置面板～</p>
           </div>
 
           <ConfigTabs :active-tab="activeTab" :tab-groups="tabGroups" @switch-tab="switchTab" />
 
           <div class="ba-sidebar-footer">
-            <button type="button" class="ba-save-btn" @click="saveConfig">
+            <button
+              type="button"
+              class="ba-save-btn ba-button ba-button--accent ba-button--block"
+              @click="saveConfig"
+            >
               <svg
                 viewBox="0 0 24 24"
                 width="18"
@@ -157,6 +140,7 @@
   import { useLogStream } from '../composables/useLogStream'
   import { useStudentListSync } from '../composables/useStudentListSync'
   import { useUpdateCheck } from '../composables/useUpdateCheck'
+  import { createNaiveThemeOverrides } from '../theme/naiveTheme'
 
   const AboutSettingsPanel = defineAsyncComponent(
     () => import('../components/config/AboutSettingsPanel.vue')
@@ -230,58 +214,13 @@
     '--ba-blue-hover': config.value.appearance.themeColor,
     '--ba-yellow': config.value.appearance.accentColor,
     '--ba-yellow-strong': config.value.appearance.accentColor,
+    '--ba-accent': config.value.appearance.accentColor,
+    '--ba-btn-yellow': config.value.appearance.accentColor,
     '--ba-card-radius': `${config.value.appearance.cardRadiusPx}px`,
-    background: config.value.appearance.pageBackground,
+    background: config.value.appearance.pageBackground || undefined,
   }))
 
-  // Blue Archive theme overrides for Naive UI
-  const baTheme = {
-    common: {
-      primaryColor: '#128AFA',
-      primaryColorHover: '#3EA8FF',
-      primaryColorPressed: '#0068DF',
-      primaryColorSuppl: '#128AFA',
-      infoColor: '#128AFA',
-      infoColorHover: '#3EA8FF',
-      infoColorPressed: '#0068DF',
-      successColor: '#36B37E',
-      successColorHover: '#57D9A3',
-      successColorPressed: '#2D9F6F',
-      warningColor: '#F3B900',
-      warningColorHover: '#FFD84D',
-      warningColorPressed: '#D4A200',
-      errorColor: '#E05454',
-      errorColorHover: '#F07070',
-      errorColorPressed: '#C24040',
-      borderRadius: '8px',
-      borderRadiusSmall: '6px',
-      fontFamily:
-        'var(--ba-font-family, "Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif)',
-      fontSize: '14px',
-    },
-    Button: {
-      borderRadiusMedium: '10px',
-      borderRadiusSmall: '8px',
-      fontWeightStrong: '700',
-    },
-    Switch: {
-      railColorActive: '#128AFA',
-    },
-    Slider: {
-      fillColor: '#128AFA',
-      fillColorHover: '#3EA8FF',
-      handleColor: '#128AFA',
-    },
-    Input: {
-      borderRadius: '8px',
-      borderHover: '1px solid #128AFA',
-      borderFocus: '1px solid #128AFA',
-      boxShadowFocus: '0 0 0 3px rgba(18, 138, 250, 0.12)',
-    },
-    Tag: {
-      borderRadius: '20px',
-    },
-  }
+  const baTheme = computed(() => createNaiveThemeOverrides(config.value.appearance.themeColor))
 
   onMounted(() => {
     fetchConfig(rawListText)
@@ -301,12 +240,12 @@
    ============================================ */
 
   :root {
-    --ba-blue: #128afa;
-    --ba-blue-hover: #3ea8ff;
-    --ba-blue-strong: #0068df;
-    --ba-blue-soft: #e8f4ff;
-    --ba-yellow: #ffd84d;
-    --ba-yellow-strong: #f3b900;
+    --ba-blue: #72daff;
+    --ba-blue-hover: #35b8ee;
+    --ba-blue-strong: #2d4c72;
+    --ba-blue-soft: #eaf4ff;
+    --ba-yellow: #ffd340;
+    --ba-yellow-strong: #ffee00;
     --ba-ink: #1a3a5c;
     --ba-muted: #5a7394;
     --ba-sidebar-w: 220px;
@@ -329,15 +268,15 @@
     height: 100vh;
     font-family: var(
       --ba-font-family,
-      'Segoe UI Variable',
-      'Microsoft YaHei UI',
-      'PingFang SC',
+      'BA Rounded',
+      'Noto Sans SC',
+      'Noto Sans CJK SC',
+      'Microsoft YaHei',
       system-ui,
       sans-serif
     );
     color: var(--ba-ink);
     overflow: hidden;
-    background: linear-gradient(160deg, #f0f7ff 0%, #e6f1ff 40%, #f5f9ff 100%);
   }
 
   .ba-page.is-compact .ba-content-body {
@@ -348,43 +287,8 @@
     padding: 16px 22px 12px;
   }
 
-  /* ---- Decorative background ---- */
-  .ba-bg-grid {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(90deg, rgba(18, 138, 250, 0.04) 1px, transparent 1px),
-      linear-gradient(0deg, rgba(18, 138, 250, 0.04) 1px, transparent 1px);
-    background-size: 32px 32px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .ba-bg-circle {
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .ba-bg-circle-1 {
-    width: 400px;
-    height: 400px;
-    top: -120px;
-    right: -80px;
-    background: radial-gradient(circle, rgba(18, 138, 250, 0.06) 0%, transparent 70%);
-  }
-
-  .ba-bg-circle-2 {
-    width: 300px;
-    height: 300px;
-    bottom: -60px;
-    left: -40px;
-    background: radial-gradient(circle, rgba(243, 185, 0, 0.05) 0%, transparent 70%);
-  }
-
   /* ---- Main shell grid ---- */
-  .ba-shell {
+  .config-shell {
     position: relative;
     z-index: 1;
     display: grid;
@@ -399,110 +303,54 @@
   .ba-sidebar {
     display: flex;
     flex-direction: column;
-    background: rgba(255, 255, 255, 0.9);
-    border-right: 1px solid rgba(18, 138, 250, 0.08);
-    padding: 20px 12px;
+    background: #c5eafb;
+    border-right: 1px solid rgba(70, 99, 151, 0.18);
+    padding: 18px 10px;
     gap: 4px;
   }
 
   .ba-sidebar-brand {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 4px 8px 18px;
-    border-bottom: 1px solid rgba(18, 138, 250, 0.08);
+    gap: 2px;
+    padding: 0 2px 14px;
+    border-bottom: 1px solid rgba(70, 99, 151, 0.16);
     margin-bottom: 12px;
   }
 
-  .ba-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #128afa 0%, #3ea8ff 100%);
-    color: #ffffff;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(18, 138, 250, 0.25);
+  .ba-brand-title {
+    margin: 0;
+    width: 100%;
+    line-height: 0;
   }
 
-  .ba-brand-text h1 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 800;
-    color: #0c2d4f;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
+  .ba-brand-logo {
+    display: block;
+    width: min(178px, 100%);
+    height: auto;
+    margin: 0 auto;
   }
 
-  .ba-brand-text p {
+  .ba-brand-subtitle {
     margin: 0;
+    color: var(--ba-icon);
     font-size: 11px;
-    color: #8ca3bf;
-    font-weight: 500;
+    font-weight: 700;
+    letter-spacing: 0.08em;
   }
 
   .ba-sidebar-footer {
     margin-top: auto;
     padding-top: 12px;
-    border-top: 1px solid rgba(18, 138, 250, 0.08);
+    border-top: 1px solid rgba(70, 99, 151, 0.16);
   }
 
   /* ---- Save button ---- */
   .ba-save-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
     width: 100%;
-    padding: 12px 16px;
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(
-      135deg,
-      #ffe066 0%,
-      var(--ba-yellow) 40%,
-      var(--ba-yellow-strong) 100%
-    );
-    color: #5b4100;
+    min-height: 48px;
     font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 4px 14px rgba(243, 185, 0, 0.25);
-    transition:
-      transform 0.18s ease,
-      background 0.18s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .ba-save-btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.3) 50%,
-      transparent 100%
-    );
-    transform: translateX(-100%);
-    transition: transform 0.5s;
-  }
-
-  .ba-save-btn:hover {
-    transform: translateY(-1px);
-  }
-
-  .ba-save-btn:hover::after {
-    transform: translateX(100%);
-  }
-
-  .ba-save-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 8px rgba(243, 185, 0, 0.2);
   }
 
   /* ============================================
@@ -600,9 +448,13 @@
       --ba-sidebar-w: 64px;
     }
 
-    .ba-brand-text,
+    .ba-brand-subtitle,
     .ba-save-btn span {
       display: none;
+    }
+
+    .ba-brand-logo {
+      width: 44px;
     }
 
     .ba-sidebar-brand {

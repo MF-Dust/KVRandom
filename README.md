@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/public/image/BlueRandom.png" alt="KVRandom" width="160">
+  <img src="public/image/kvrandom-title.png" alt="KVRandom" width="260">
 </p>
 
 # KVRandom
@@ -30,6 +30,8 @@ KVRandom 是一款基于 Tauri 2、Rust 和 Vue 3 的 Windows 桌面随机点名
 - 结果动画：使用蓝、金、粉信封样式展示结果，并带保底表现。
 - 音频反馈：支持按钮点击音、抽取背景音乐和结果动画音效。
 - 配置页面：通过托盘菜单打开，无需本地 Web 服务端口。
+- 招募模拟：支持卡池页签、背景视频、概率提升、自选券和模拟资源补给。
+- Blue Archive 风格界面：设置页、人数选择窗口和点击特效接入 ba-frontend-style 视觉系统。
 - Windows 增强：支持管理员置顶增强和管理员权限开机计划任务。
 - 更新检查：从 GitHub Releases 读取 `version.yml` 判断是否有新版本。
 
@@ -71,8 +73,11 @@ KVRandom 是一款基于 Tauri 2、Rust 和 Vue 3 的 Windows 桌面随机点名
 
 主要配置项：
 
-- `list.yaml` 的 `students`：抽取名单，每项包含 `name` 和 `weight`。
+- `list.yaml` 的 `students`：抽取名单，每项包含 `name` 和 `weight`；重复姓名只保留第一项，`weight` 为 `0` 的学生不会参与抽取。
 - `allowRepeatDraw`：是否允许重复抽取。
+
+TXT 导入支持逐行或中英文逗号分隔的姓名；CSV 导入支持简单的 `姓名,学院,社团` 三列，导入时会保留已有同名学生的权重和头像。
+
 - `floatingButton.sizePercent`：悬浮按钮大小百分比，默认 `100`。
 - `floatingButton.transparencyPercent`：悬浮按钮透明度，默认 `20`。
 - `floatingButton.alwaysOnTop`：悬浮按钮是否置顶。
@@ -122,6 +127,7 @@ npm run build
 │  └─ sound/          # 点击音、背景音乐、抽取音效
 ├─ src/
 │  ├─ api/            # Tauri command/event 封装
+│  ├─ ba/             # ba-frontend-style 视觉资源与点击特效适配层
 │  ├─ components/     # Vue 组件
 │  ├─ composables/    # 配置、日志、弹窗、更新等组合逻辑
 │  ├─ router/         # 前端路由
@@ -139,8 +145,8 @@ npm run build
 
 Rust 后端按职责拆分：
 
-- `commands.rs`：Tauri commands。
-- `config.rs`：配置结构、默认值、归一化、名单解析和配置持久化。
+- `commands/`：按功能拆分的 Tauri commands。
+- `config/`：配置结构、默认值、归一化、名单解析和配置持久化。
 - `picker.rs`：权重抽取逻辑。
 - `windows.rs`：Tauri 窗口创建、显示、隐藏和位置保存。
 - `audio.rs`：基于 rodio 的音频播放线程。
@@ -194,6 +200,9 @@ GitHub Actions 工作流位于 `.github/workflows/build-windows.yml`。
 
 - 除 `public/` 下的图片和音乐资源外，项目代码使用 AGPLv3 许可证。
 - `public/` 下的图片和音乐资源不随项目代码许可证授权。
+- `src/ba/` 中的界面样式资源来自 [Tommhy0/ba-frontend-style](https://github.com/Tommhy0/ba-frontend-style)，使用 MIT 许可证，许可文本见 `src/ba/LICENSE`。
+- `src/ba/assets/vendor/ba-click-fx/` 中的点击特效引擎使用 MIT 许可证，许可文本和第三方说明见该目录下的 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。
+- `public/image/kvrandom-title.png` 是为本项目生成的透明品牌图，字形来自 Rounded Mplus 1c ExtraBold（SIL Open Font License）；字体文件本身未随项目分发。
 
 ## 商标与版权声明
 

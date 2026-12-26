@@ -39,10 +39,7 @@ export function usePickResultDialog() {
   const emptyText = ref('还没有点名结果呢～')
   const confirmButtonText = ref('确认')
   const drawAgainButtonText = ref('再次抽取')
-  const resultMode = ref('quick')
-  const instructionText = computed(() =>
-    resultMode.value === 'full' ? '点一下回到快速模式～' : closeHintText.value
-  )
+  const instructionText = closeHintText
   const stageStyle = computed(() => ({
     background: `rgba(0, 0, 0, ${Math.max(0, Math.min(100, backgroundDarknessPercent.value)) / 100})`,
     '--result-card-scale': String(Math.max(0.5, Math.min(2, cardSizePercent.value / 100))),
@@ -55,6 +52,7 @@ export function usePickResultDialog() {
   let closeFadeTimer: ReturnType<typeof setTimeout> | null = null
   let removeOpenListener: (() => void) | null = null
   let removeResetListener: (() => void) | null = null
+  let lastOpenToken: number | null = null
 
   const topRow = computed(() => results.value.slice(0, 5))
   const bottomRow = computed(() => results.value.slice(5))
@@ -91,11 +89,15 @@ export function usePickResultDialog() {
     audioApi.stopGachaSoundSafely()
   }
 
-  const playGachaLoadingSound = async () => {
-    await audioApi.playGachaSound(
-      Math.max(0, Math.min(1, Number(gachaSoundVolume.value) || 0)),
-      gachaSoundPath.value
-    )
+  const playGachaLoadingSound = () => {
+    audioApi
+      .playGachaSound(
+        Math.max(0, Math.min(1, Number(gachaSoundVolume.value) || 0)),
+        gachaSoundPath.value
+      )
+      .catch((error) => {
+        console.warn('Failed to play gacha sound:', error)
+      })
   }
 
   const resetResultState = ({ stopSound = true } = {}) => {
@@ -104,7 +106,6 @@ export function usePickResultDialog() {
     revealStarted.value = false
     canClose.value = false
     isClosing.value = false
-    resultMode.value = 'quick'
     if (revealTimer) {
       clearTimeout(revealTimer)
       revealTimer = null
@@ -142,11 +143,14 @@ export function usePickResultDialog() {
   }
 
   const applyResults = (payload: PickResultOpenPayload | { results: unknown[] }) => {
+    const token = Number((payload as PickResultOpenPayload)?.token)
+    if (Number.isFinite(token) && token === lastOpenToken) return
+
     resetResultState({ stopSound: false })
     applySoundConfig((payload as PickResultOpenPayload)?.config)
     results.value = normalizeResults(payload)
-    const token = Number((payload as PickResultOpenPayload)?.token)
     if (Number.isFinite(token)) {
+      lastOpenToken = token
       lastToken.value = token
     }
 
@@ -155,15 +159,14 @@ export function usePickResultDialog() {
       return
     }
 
-    resultMode.value = 'quick'
-
-    const totalDelayMs =
-      Math.max(results.value.length - 1, 0) * flyIntervalMs.value + revealDelayMs.value
+    const lastFlyDelayMs = Math.max(results.value.length - 1, 0) * flyIntervalMs.value
+    const totalDelayMs = lastFlyDelayMs + revealDelayMs.value
     revealTimer = setTimeout(() => {
       revealStarted.value = true
     }, totalDelayMs)
 
-    const totalDurationMs = totalDelayMs + 320
+    // 对齐 PickResult.vue：信封飞入 420ms，名字延迟 index * interval + 80ms 后播放 320ms。
+    const totalDurationMs = Math.max(lastFlyDelayMs + 420, totalDelayMs + lastFlyDelayMs + 80 + 320)
     closeTimer = setTimeout(() => {
       canClose.value = true
     }, totalDurationMs)
@@ -188,25 +191,33 @@ export function usePickResultDialog() {
     resetResultState()
   }
 
-  const closeResult = async () => {
-    if (isClosing.value) return
+  const closeResult = () => {
+    if (isClosing.value) return Promise.resolve(false)
     isClosing.value = true
-    closeFadeTimer = setTimeout(async () => {
-      resetResultState()
-      await nextTick()
-      await new Promise((resolve) => window.requestAnimationFrame(resolve))
-      pickResultApi.close()
-    }, closeFadeMs.value)
+    return new Promise<boolean>((resolve) => {
+      closeFadeTimer = setTimeout(async () => {
+        closeFadeTimer = null
+        resetResultState()
+        await nextTick()
+        await new Promise((resolveFrame) => window.requestAnimationFrame(resolveFrame))
+        try {
+          await pickResultApi.close()
+        } catch (error) {
+          console.error('Failed to close pick result:', error)
+        }
+        resolve(true)
+      }, closeFadeMs.value)
+    })
   }
 
   const handleStageClick = () => {
     if (!canClose.value || isClosing.value) return
-    closeResult()
+    void closeResult()
   }
 
   const handleKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && canClose.value && !isClosing.value) {
-      closeResult()
+      void closeResult()
     }
   }
 
@@ -215,11 +226,6 @@ export function usePickResultDialog() {
   }
 
   onMounted(async () => {
-    await loadSoundConfig()
-
-    const initial = await pickResultApi.getResults()
-    applyResults({ results: initial })
-
     removeOpenListener = pickResultApi.onOpen(async (payload) => {
       await loadSoundConfig(payload?.config)
       applyResults(payload)
@@ -228,6 +234,12 @@ export function usePickResultDialog() {
     removeResetListener = pickResultApi.onReset((payload) => {
       handleReset(payload)
     })
+
+    await loadSoundConfig()
+    const initial = await pickResultApi.getResults()
+    if (lastOpenToken === null) {
+      applyResults({ results: initial })
+    }
   })
 
   onBeforeUnmount(() => {

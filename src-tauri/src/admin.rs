@@ -1,10 +1,16 @@
+#[cfg(target_os = "windows")]
 use std::path::Path;
+#[cfg(target_os = "windows")]
 use std::process::Command;
 
+#[cfg(target_os = "windows")]
 use crate::config::ADMIN_TASK_DEFAULT_NAME;
 use crate::models::ApiResult;
 
+#[cfg(target_os = "windows")]
 const SINGLE_INSTANCE_MUTEX_NAME: &str = "Local\\com.mfdust.kvrandom.single-instance";
+
+#[cfg(target_os = "windows")]
 pub(crate) struct SingleInstanceGuard(windows::Win32::Foundation::HANDLE);
 
 #[cfg(target_os = "windows")]
@@ -52,6 +58,7 @@ pub(crate) fn acquire_single_instance_guard() -> Result<Option<SingleInstanceGua
     Ok(Some(SingleInstanceGuard))
 }
 
+#[cfg(target_os = "windows")]
 fn quote_for_powershell(text: &str) -> String {
     text.replace('\'', "''")
 }
@@ -150,6 +157,16 @@ pub(crate) fn request_admin_relaunch() -> ApiResult {
 
 #[cfg(target_os = "windows")]
 pub(crate) fn create_admin_startup_task_impl(task_name: &str, exe_path: &str) -> ApiResult {
+    if task_name.chars().any(|ch| ch == '"' || ch.is_control())
+        || exe_path.chars().any(|ch| ch == '"' || ch.is_control())
+    {
+        return ApiResult {
+            ok: false,
+            message: "任务名称或路径里有不能使用的字符哦～".to_string(),
+            detail: None,
+            restart_required: None,
+        };
+    }
     if exe_path.trim().is_empty() || !Path::new(exe_path).exists() {
         return ApiResult {
             ok: false,

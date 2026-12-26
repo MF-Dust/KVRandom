@@ -204,6 +204,9 @@ pub(crate) fn persist_floating_position(app: &AppHandle, state: &tauri::State<'_
     let Ok(position) = window.outer_position() else {
         return;
     };
+    let Ok(_write_guard) = state.config_write.lock() else {
+        return;
+    };
     let mut config = load_config(app).unwrap_or_else(|_| {
         state
             .inner

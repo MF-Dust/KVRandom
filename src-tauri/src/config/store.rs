@@ -1,6 +1,8 @@
 use serde_json::Value;
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::AppHandle;
 
 use super::{
@@ -66,6 +68,47 @@ fn get_field<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
     value.as_object().and_then(|object| object.get(key))
 }
 
+fn students_from_yaml_items(items: &[Value]) -> Vec<Student> {
+    let mut students = Vec::new();
+    let mut seen_names = HashSet::new();
+    for item in items {
+        if let Value::Object(_) = item {
+            let name = value_as_string(get_field(item, "name"), "")
+                .trim()
+                .to_string();
+            if name.is_empty() || !seen_names.insert(name.clone()) {
+                continue;
+            }
+            let avatar = match get_field(item, "avatar") {
+                Some(Value::String(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+                _ => None,
+            };
+            let academy = match get_field(item, "academy") {
+                Some(Value::String(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+                _ => None,
+            };
+            let club = match get_field(item, "club") {
+                Some(Value::String(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+                _ => None,
+            };
+            let raw_weight = value_as_f64(get_field(item, "weight"), 1.0);
+            let weight = if raw_weight.is_finite() {
+                raw_weight.max(0.0)
+            } else {
+                1.0
+            };
+            students.push(Student {
+                name,
+                weight,
+                avatar,
+                academy,
+                club,
+            });
+        }
+    }
+    students
+}
+
 pub(crate) fn load_student_list(app: &AppHandle) -> Result<Vec<Student>, String> {
     let path = list_path(app)?;
     if !path.exists() {
@@ -73,44 +116,66 @@ pub(crate) fn load_student_list(app: &AppHandle) -> Result<Vec<Student>, String>
     }
     let raw = fs::read_to_string(&path).map_err(|e| format!("读取名单失败啦: {e}"))?;
     let parsed: Value = serde_yaml::from_str(&raw).map_err(|e| format!("解析名单失败啦: {e}"))?;
-    let mut students = Vec::new();
     if let Some(Value::Array(items)) = get_field(&parsed, "students") {
-        for item in items {
-            if let Value::Object(_) = item {
-                let name = value_as_string(get_field(item, "name"), "")
-                    .trim()
-                    .to_string();
-                if !name.is_empty() {
-                    let avatar = match get_field(item, "avatar") {
-                        Some(Value::String(s)) if !s.trim().is_empty() => {
-                            Some(s.trim().to_string())
-                        }
-                        _ => None,
-                    };
-                    let academy = match get_field(item, "academy") {
-                        Some(Value::String(s)) if !s.trim().is_empty() => {
-                            Some(s.trim().to_string())
-                        }
-                        _ => None,
-                    };
-                    let club = match get_field(item, "club") {
-                        Some(Value::String(s)) if !s.trim().is_empty() => {
-                            Some(s.trim().to_string())
-                        }
-                        _ => None,
-                    };
-                    students.push(Student {
-                        name,
-                        weight: value_as_f64(get_field(item, "weight"), 1.0),
-                        avatar,
-                        academy,
-                        club,
-                    });
-                }
-            }
+        Ok(students_from_yaml_items(items))
+    } else {
+        Ok(Vec::new())
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn replace_file(temp_path: &Path, path: &Path) -> Result<(), std::io::Error> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::{
+        MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+    };
+
+    let temp = HSTRING::from(temp_path.as_os_str());
+    let target = HSTRING::from(path.as_os_str());
+    unsafe {
+        MoveFileExW(
+            &temp,
+            &target,
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+        )
+    }
+    .map_err(std::io::Error::other)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn replace_file(temp_path: &Path, path: &Path) -> Result<(), std::io::Error> {
+    fs::rename(temp_path, path)
+}
+
+fn write_text_atomic(path: &Path, contents: &str) -> Result<(), std::io::Error> {
+    static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("config");
+    let temp_name = format!(
+        ".{file_name}.tmp-{}-{}",
+        std::process::id(),
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    );
+    let temp_path = path.with_file_name(temp_name);
+
+    let temp_file = fs::File::create(&temp_path)?;
+    {
+        use std::io::Write as _;
+        let mut writer = std::io::BufWriter::new(temp_file);
+        writer.write_all(contents.as_bytes())?;
+        writer.flush()?;
+        writer.get_ref().sync_all()?;
+    }
+    match replace_file(&temp_path, path) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let _ = fs::remove_file(&temp_path);
+            Err(error)
         }
     }
-    Ok(students)
 }
 
 pub(crate) fn save_student_list(app: &AppHandle, students: &[Student]) -> Result<(), String> {
@@ -118,7 +183,7 @@ pub(crate) fn save_student_list(app: &AppHandle, students: &[Student]) -> Result
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("创建目录失败啦: {e}"))?;
     }
-    fs::write(path, to_list_yaml_with_comments(students))
+    write_text_atomic(&path, &to_list_yaml_with_comments(students))
         .map_err(|e| format!("写入名单失败啦: {e}"))
 }
 
@@ -408,6 +473,7 @@ pub(crate) fn to_config_yaml_with_comments(config: &AppConfig) -> String {
             "  selectTicketDisplay: \"{}\"",
             escape_yaml_string(&recruit.select_ticket_display)
         ),
+        format!("  autoSkipVideo: {}", recruit.auto_skip_video),
         String::new(),
         "# 招募卡池配置～".to_string(),
         "recruitPools:".to_string(),
@@ -479,6 +545,21 @@ pub(crate) fn to_config_yaml_with_comments(config: &AppConfig) -> String {
                         "    buttonCost2: \"{}\"",
                         escape_yaml_string(&pool.button_cost2)
                     ));
+                    if pool.rate_boost_students.is_empty() {
+                        pool_lines.push("    rateBoostStudents: []".to_string());
+                    } else {
+                        pool_lines.push("    rateBoostStudents:".to_string());
+                        for boost in &pool.rate_boost_students {
+                            pool_lines.push(format!(
+                                "      - studentName: \"{}\"",
+                                escape_yaml_string(&boost.student_name)
+                            ));
+                            pool_lines.push(format!(
+                                "        boostMultiplier: {}",
+                                boost.boost_multiplier
+                            ));
+                        }
+                    }
                 }
                 pool_lines.join("\n")
             }
@@ -516,7 +597,7 @@ pub(crate) fn save_config(app: &AppHandle, config: &AppConfig) -> Result<(), Str
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| format!("创建配置目录失败啦: {error}"))?;
     }
-    fs::write(path, to_config_yaml_with_comments(config))
+    write_text_atomic(&path, &to_config_yaml_with_comments(config))
         .map_err(|error| format!("写入配置失败啦: {error}"))
 }
 
@@ -537,7 +618,8 @@ pub(crate) fn load_config(app: &AppHandle) -> Result<AppConfig, String> {
     normalized.student_list = load_student_list(app)?;
     let normalized_raw = to_config_yaml_with_comments(&normalized);
     if raw != normalized_raw {
-        fs::write(&path, normalized_raw).map_err(|error| format!("写入配置失败啦: {error}"))?;
+        write_text_atomic(&path, &normalized_raw)
+            .map_err(|error| format!("写入配置失败啦: {error}"))?;
     }
     Ok(normalized)
 }
@@ -593,6 +675,57 @@ pub(crate) fn get_system_fonts_impl() -> Vec<String> {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn get_system_fonts_impl() -> Vec<String> {
     Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{normalize_config_value, to_config_yaml_with_comments};
+    use crate::config::{AppConfig, StudentRateBoost};
+
+    #[test]
+    fn student_list_items_drop_duplicates_and_invalid_weights() {
+        let items = vec![
+            serde_json::json!({ "name": "阿罗娜", "weight": -2.0 }),
+            serde_json::json!({ "name": "阿罗娜", "weight": 9.0 }),
+            serde_json::json!({ "name": "普拉娜", "weight": "bad" }),
+        ];
+
+        let students = super::students_from_yaml_items(&items);
+        assert_eq!(students.len(), 2);
+        assert_eq!(students[0].name, "阿罗娜");
+        assert_eq!(students[0].weight, 0.0);
+        assert_eq!(students[1].weight, 1.0);
+    }
+
+    #[test]
+    fn config_yaml_preserves_recruit_boosts_and_auto_skip() {
+        let mut config = AppConfig::default();
+        config.recruit_config.auto_skip_video = true;
+        config.recruit_pools[0]
+            .rate_boost_students
+            .push(StudentRateBoost {
+                student_name: "早濑优香".to_string(),
+                boost_multiplier: 2.5,
+            });
+
+        let yaml = to_config_yaml_with_comments(&config);
+        assert!(yaml.contains("autoSkipVideo: true"));
+        assert!(yaml.contains("rateBoostStudents:"));
+        assert!(yaml.contains("studentName: \"早濑优香\""));
+
+        let parsed: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+        let json = serde_json::to_value(parsed).unwrap();
+        let normalized = normalize_config_value(json);
+        assert!(normalized.recruit_config.auto_skip_video);
+        assert_eq!(
+            normalized.recruit_pools[0].rate_boost_students[0].student_name,
+            "早濑优香"
+        );
+        assert_eq!(
+            normalized.recruit_pools[0].rate_boost_students[0].boost_multiplier,
+            2.5
+        );
+    }
 }
 
 #[cfg(target_os = "windows")]

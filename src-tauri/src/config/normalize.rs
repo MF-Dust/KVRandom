@@ -1,4 +1,5 @@
 use serde_json::Value;
+use std::collections::HashSet;
 
 use super::{
     AppConfig, AppearanceConfig, FloatingButtonConfig, FloatingPosition, PickCountDialogConfig,
@@ -96,12 +97,13 @@ fn get_field<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
 pub(crate) fn normalize_config_value(value: Value) -> AppConfig {
     let default = AppConfig::default();
     let mut student_list = Vec::new();
+    let mut seen_student_names = HashSet::new();
     if let Some(Value::Array(students)) = get_field(&value, "studentList") {
         for item in students {
             match item {
                 Value::String(name) => {
                     let trimmed = name.trim();
-                    if !trimmed.is_empty() {
+                    if !trimmed.is_empty() && seen_student_names.insert(trimmed.to_string()) {
                         student_list.push(Student {
                             name: trimmed.to_string(),
                             weight: 1.0,
@@ -115,7 +117,7 @@ pub(crate) fn normalize_config_value(value: Value) -> AppConfig {
                     let name = value_as_string(get_field(item, "name"), "")
                         .trim()
                         .to_string();
-                    if !name.is_empty() {
+                    if !name.is_empty() && seen_student_names.insert(name.clone()) {
                         let avatar = match get_field(item, "avatar") {
                             Some(Value::String(s)) if !s.trim().is_empty() => {
                                 Some(s.trim().to_string())
@@ -134,9 +136,15 @@ pub(crate) fn normalize_config_value(value: Value) -> AppConfig {
                             }
                             _ => None,
                         };
+                        let raw_weight = value_as_f64(get_field(item, "weight"), 1.0);
+                        let weight = if raw_weight.is_finite() {
+                            raw_weight.max(0.0)
+                        } else {
+                            1.0
+                        };
                         student_list.push(Student {
                             name,
-                            weight: value_as_f64(get_field(item, "weight"), 1.0),
+                            weight,
                             avatar,
                             academy,
                             club,
@@ -545,11 +553,16 @@ pub(crate) fn normalize_config_value(value: Value) -> AppConfig {
         recruit_pools: match get_field(&value, "recruitPools") {
             Some(Value::Array(items)) => {
                 let mut pools = Vec::new();
+                let mut seen_pool_ids = HashSet::new();
                 for item in items {
                     if let Value::Object(_) = item {
-                        let id = value_as_string(get_field(item, "id"), "");
-                        let name = value_as_string(get_field(item, "name"), "");
-                        if !id.is_empty() && !name.is_empty() {
+                        let id = value_as_string(get_field(item, "id"), "")
+                            .trim()
+                            .to_string();
+                        let name = value_as_string(get_field(item, "name"), "")
+                            .trim()
+                            .to_string();
+                        if !id.is_empty() && !name.is_empty() && seen_pool_ids.insert(id.clone()) {
                             pools.push(RecruitPool {
                                 id,
                                 name,
@@ -587,23 +600,29 @@ pub(crate) fn normalize_config_value(value: Value) -> AppConfig {
                                 rate_boost_students: match get_field(item, "rateBoostStudents") {
                                     Some(Value::Array(boosts)) => {
                                         let mut boost_list = Vec::new();
+                                        let mut seen_boost_names = HashSet::new();
                                         for boost in boosts {
                                             if let Value::Object(_) = boost {
                                                 let student_name = value_as_string(
                                                     get_field(boost, "studentName"),
                                                     "",
-                                                );
+                                                )
+                                                .trim()
+                                                .to_string();
                                                 let boost_multiplier = value_as_f64(
                                                     get_field(boost, "boostMultiplier"),
                                                     1.0,
                                                 );
                                                 if !student_name.is_empty()
+                                                    && seen_boost_names.insert(student_name.clone())
+                                                    && boost_multiplier.is_finite()
                                                     && boost_multiplier >= 1.0
                                                 {
                                                     boost_list.push(
                                                         crate::config::StudentRateBoost {
                                                             student_name,
-                                                            boost_multiplier,
+                                                            boost_multiplier: boost_multiplier
+                                                                .min(100.0),
                                                         },
                                                     );
                                                 }
@@ -672,6 +691,39 @@ mod tests {
         assert_eq!(result.pick_count_dialog.background_darkness_percent, 0.0);
         assert_eq!(result.pick_count_dialog.default_count, MAX_PICK_COUNT);
         assert_eq!(result.pick_result_dialog.gacha_sound_volume, 1.0);
+    }
+
+    #[test]
+    fn normalize_config_value_drops_duplicate_recruit_pool_ids() {
+        let result = normalize_config_value(serde_json::json!({
+            "recruitPools": [
+                { "id": "same", "name": "第一个" },
+                { "id": "same", "name": "重复" },
+                { "id": "other", "name": "第二个" }
+            ]
+        }));
+
+        assert_eq!(result.recruit_pools.len(), 2);
+        assert_eq!(result.recruit_pools[0].name, "第一个");
+        assert_eq!(result.recruit_pools[1].id, "other");
+    }
+
+    #[test]
+    fn normalize_config_value_dedupes_students_and_clamps_weights() {
+        let result = normalize_config_value(serde_json::json!({
+            "studentList": [
+                { "name": "阿罗娜", "weight": -2.0 },
+                { "name": "阿罗娜", "weight": 9.0 },
+                "普拉娜",
+                "普拉娜"
+            ]
+        }));
+
+        assert_eq!(result.student_list.len(), 2);
+        assert_eq!(result.student_list[0].name, "阿罗娜");
+        assert_eq!(result.student_list[0].weight, 0.0);
+        assert_eq!(result.student_list[1].name, "普拉娜");
+        assert_eq!(result.student_list[1].weight, 1.0);
     }
 
     #[test]

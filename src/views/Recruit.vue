@@ -1,5 +1,5 @@
 <template>
-  <div class="recruit-container">
+  <div class="recruit-container ba-theme">
     <!-- Header Bar -->
     <header class="recruit-header">
       <div class="header-left">
@@ -94,11 +94,7 @@
         <!-- Selection Ticket (Optional display if present) -->
         <div v-if="recruitConfig.showCurrencyBar" class="currency-item ticket-pill">
           <div class="currency-icon-wrapper">
-            <img
-              src="/image/recruit_ticket_1.webp"
-              class="currency-icon-img"
-              alt="Selection Ticket"
-            />
+            <img src="/image/select_ticket.png" class="currency-icon-img" alt="Selection Ticket" />
           </div>
           <span class="currency-val" style="font-weight: 900; font-family: monospace">{{
             recruitConfig.selectTicketDisplay
@@ -149,18 +145,18 @@
       <!-- Sidebar Tabs -->
       <aside class="recruit-sidebar">
         <div class="sidebar-tabs-container">
-          <div
+          <button
             v-for="(pool, idx) in pools"
             :key="pool.id"
+            type="button"
             class="sidebar-tab-item"
             :class="[{ 'is-active': activePoolIndex === idx }]"
+            :aria-pressed="activePoolIndex === idx"
             @click="switchPool(idx)"
           >
             <div
               class="tab-banner-image"
-              :style="
-                pool.tabAvatar ? `background-image: url('${resolveAssetUrl(pool.tabAvatar)}');` : ''
-              "
+              :style="{ backgroundImage: resolveAssetCssUrl(pool.tabAvatar) }"
             >
               <div
                 v-if="!pool.tabAvatar"
@@ -172,7 +168,7 @@
               </div>
             </div>
             <div class="tab-active-glow"></div>
-          </div>
+          </button>
         </div>
 
         <!-- Bottom left selectable members button -->
@@ -202,19 +198,9 @@
           <div
             v-else-if="currentPool?.bgImage"
             class="stage-bg-image"
-            :style="`background-image: url('${resolveAssetUrl(currentPool.bgImage)}');`"
+            :style="{ backgroundImage: resolveAssetCssUrl(currentPool.bgImage) }"
           ></div>
-          <div v-else class="ba-css-bg">
-            <div class="ba-bg-grids"></div>
-            <div class="ba-bg-stripes"></div>
-            <div class="ba-bg-rays"></div>
-            <div class="ba-bg-shards">
-              <div class="ba-shard ba-shard-1"></div>
-              <div class="ba-shard ba-shard-2"></div>
-              <div class="ba-shard ba-shard-3"></div>
-              <div class="ba-shard ba-shard-4"></div>
-            </div>
-          </div>
+          <div v-else class="ba-css-bg ba-shell"></div>
         </div>
 
         <!-- Info Overlay with white bottom gradient -->
@@ -223,8 +209,8 @@
             <h2 class="pool-title">{{ currentPool?.name || '★3学生自选招募' }}</h2>
             <div class="pool-period">
               <span
-                >{{ currentPool?.startTime || '2025/07/22 11:00' }} ～
-                {{ currentPool?.endTime || '2026/06/24 10:59' }}截止</span
+                >{{ currentPool?.startTime || '未设置开始时间' }} ～
+                {{ currentPool?.endTime || '未设置结束时间' }}截止</span
               >
             </div>
           </div>
@@ -259,11 +245,12 @@
                     <div class="gacha-right-content">
                       <div class="gacha-cost-pill">
                         <img
-                          :src="true ? '/image/recruit_ticket_1.webp' : '/image/pyroxene.png'"
+                          v-if="singleCostView.icon"
+                          :src="singleCostView.icon"
                           class="btn-cost-icon"
                           alt="cost"
                         />
-                        <span>{{ true ? '1' : '120' }}</span>
+                        <span>{{ singleCostView.text }}</span>
                       </div>
                       <span class="gacha-btn-title">{{
                         currentPool.buttonText1 || '招募1次'
@@ -279,11 +266,12 @@
                     <div class="gacha-right-content">
                       <div class="gacha-cost-pill">
                         <img
-                          :src="true ? '/image/recruit_ticket_10.webp' : '/image/pyroxene.png'"
+                          v-if="tenCostView.icon"
+                          :src="tenCostView.icon"
                           class="btn-cost-icon"
                           alt="cost"
                         />
-                        <span>{{ true ? '1' : '1,200' }}</span>
+                        <span>{{ tenCostView.text }}</span>
                       </div>
                       <span class="gacha-btn-title">{{
                         currentPool.buttonText2 || '招募10次'
@@ -294,13 +282,14 @@
               </template>
               <template v-else-if="currentPool?.gachaType === 'select'">
                 <!-- Buy Ticket (Yellow / btn-multi style) -->
-                <div
+                <button
+                  type="button"
                   class="gacha-btn btn-multi"
                   style="overflow: visible"
                   @click="openReplenish('ticket')"
                 >
-                  <div class="btn-ticket-bubble">
-                    距离结束剩余<span class="tag-highlight">32天</span>
+                  <div v-if="selectionCountdownText" class="btn-ticket-bubble">
+                    距离结束剩余<span class="tag-highlight">{{ selectionCountdownText }}</span>
                   </div>
                   <div class="gacha-btn-inner gacha-classic">
                     <div
@@ -316,17 +305,21 @@
                     <div class="gacha-right-content">
                       <div class="gacha-cost-pill">
                         <img src="/image/credit.png" class="btn-cost-icon" alt="cost" />
-                        <span>3,000</span>
+                        <span>{{ selectionTicketCostText }}</span>
                       </div>
                       <span class="gacha-btn-title">{{
                         currentPool.buttonText1 || '购买自选券'
                       }}</span>
                     </div>
                   </div>
-                </div>
+                </button>
 
                 <!-- Use Ticket (Blue / btn-single style) -->
-                <div class="gacha-btn btn-single" @click="handleOpenSelectionModal">
+                <button
+                  type="button"
+                  class="gacha-btn btn-single"
+                  @click="handleOpenSelectionModal"
+                >
                   <div class="gacha-btn-inner gacha-classic">
                     <div
                       class="gacha-left-icon"
@@ -340,6 +333,7 @@
                     </div>
                     <div class="gacha-right-content">
                       <div class="gacha-cost-pill">
+                        <img src="/image/select_ticket.png" class="btn-cost-icon" alt="cost" />
                         <span>1</span>
                       </div>
                       <span class="gacha-btn-title">{{
@@ -347,7 +341,7 @@
                       }}</span>
                     </div>
                   </div>
-                </div>
+                </button>
               </template>
             </div>
           </div>
@@ -357,8 +351,15 @@
 
     <!-- Replenish Dialog -->
     <div v-if="showReplenishDialog" class="ba-modal-overlay">
-      <div class="ba-dialog-box animate-pop">
-        <div class="ba-dialog-header">{{ recruitConfig.replenishTitleText }}</div>
+      <div
+        class="ba-dialog-box animate-pop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="replenish-dialog-title"
+      >
+        <div id="replenish-dialog-title" class="ba-dialog-header">
+          {{ recruitConfig.replenishTitleText }}
+        </div>
         <div class="ba-dialog-content">
           <p v-if="replenishTarget === 'pyroxene'">
             老师，要阿罗娜为您补充 <span class="highlight">1,200 青辉石</span> 吗？
@@ -378,7 +379,7 @@
           <p v-else-if="replenishTarget === 'ticket'">
             老师，要阿罗娜为您补充 <span class="highlight">1张 ★3学生自选券</span> 吗？<br /><small
               style="color: #8c9ba5"
-              >(需要消耗 30,000,000 信用积分)</small
+              >(需要消耗 {{ selectionTicketCostText }} 信用积分)</small
             >
           </p>
         </div>
@@ -395,10 +396,19 @@
 
     <!-- Student Details Modal (Rates list) -->
     <div v-if="showDetailsModal" class="ba-modal-overlay">
-      <div class="ba-list-modal animate-pop">
+      <div
+        class="ba-list-modal animate-pop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rates-dialog-title"
+      >
         <div class="ba-modal-header">
-          <span>{{ recruitConfig.ratesTitleText }}</span>
-          <button class="ba-modal-close" @click="showDetailsModal = false">
+          <span id="rates-dialog-title">{{ recruitConfig.ratesTitleText }}</span>
+          <button
+            class="ba-modal-close"
+            aria-label="关闭成员一览"
+            @click="showDetailsModal = false"
+          >
             <svg
               viewBox="0 0 24 24"
               width="18"
@@ -450,10 +460,15 @@
 
     <!-- Student Selection Ticket Modal -->
     <div v-if="showSelectionModal" class="ba-modal-overlay">
-      <div class="ba-list-modal select-modal animate-pop">
+      <div
+        class="ba-list-modal select-modal animate-pop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="selection-dialog-title"
+      >
         <div class="ba-modal-header">
-          <span>{{ recruitConfig.selectionTitleText }}</span>
-          <button class="ba-modal-close" @click="showSelectionModal = false">
+          <span id="selection-dialog-title">{{ recruitConfig.selectionTitleText }}</span>
+          <button class="ba-modal-close" aria-label="关闭自选招募" @click="closeSelectionModal">
             <svg
               viewBox="0 0 24 24"
               width="18"
@@ -472,26 +487,34 @@
             老师可以任意挑选一名已在名单中的学生，使用自选券将直接把她接回学校哦！
           </p>
           <div class="student-select-grid">
-            <div
+            <button
               v-for="student in students"
               :key="student.name"
+              type="button"
               class="student-select-card"
               :class="{ 'is-selected': selectedStudent?.name === student.name }"
+              :aria-pressed="selectedStudent?.name === student.name"
               @click="selectStudent(student)"
             >
               <div class="student-avatar-box">
-                <span class="student-emoji">🎓</span>
+                <img
+                  v-if="student.avatar"
+                  :src="resolveAssetUrl(student.avatar)"
+                  :alt="`${student.name}头像`"
+                  class="student-avatar-img"
+                />
+                <span v-else class="student-emoji">🎓</span>
               </div>
               <div class="student-info">
                 <span class="student-select-name">{{ student.name }}</span>
                 <span class="student-select-school">{{ student.academy || '未登记学院' }}</span>
               </div>
               <div v-if="selectedStudent?.name === student.name" class="student-select-tick">✓</div>
-            </div>
+            </button>
           </div>
         </div>
         <div class="ba-modal-footer">
-          <button class="ba-btn-cancel" @click="showSelectionModal = false">先返回</button>
+          <button class="ba-btn-cancel" @click="closeSelectionModal">先返回</button>
           <button
             class="ba-btn-confirm"
             :disabled="!selectedStudent"
@@ -504,7 +527,16 @@
     </div>
 
     <!-- Video Overlay -->
-    <div v-if="isPlayingVideo" class="video-overlay" @click="skipVideo">
+    <div
+      v-if="isPlayingVideo"
+      class="video-overlay"
+      role="button"
+      tabindex="0"
+      aria-label="跳过招募动画"
+      @click="skipVideo"
+      @keydown.enter.prevent="skipVideo"
+      @keydown.space.prevent="skipVideo"
+    >
       <video
         class="gacha-video"
         :src="resolvedRecruitVideoPath"
@@ -512,6 +544,7 @@
         playsinline
         preload="metadata"
         @ended="handleVideoEnd"
+        @error="handleVideoEnd"
       ></video>
       <div class="skip-hint">{{ recruitConfig.skipHintText }}</div>
     </div>
@@ -532,11 +565,14 @@
   import { recruitApi } from '../api/recruitApi'
   import { pickResultApi } from '../api/pickResultApi'
   import { useRecruitFlow } from '../composables/useRecruitFlow'
-  import { useRecruitCurrencies } from '../composables/useRecruitCurrencies'
+  import {
+    SELECTION_TICKET_CREDIT_COST,
+    useRecruitCurrencies,
+  } from '../composables/useRecruitCurrencies'
   import { useRecruitPools } from '../composables/useRecruitPools'
   import { useRecruitModals } from '../composables/useRecruitModals'
   import { useRecruitGacha } from '../composables/useRecruitGacha'
-  import { resolveAssetUrl } from '../utils/assets'
+  import { resolveAssetCssUrl, resolveAssetUrl } from '../utils/assets'
   import PickResult from './PickResult.vue'
 
   // Composables
@@ -572,18 +608,20 @@
     selectStudent,
   } = useRecruitModals(students)
 
-  const { isPlayingVideo, playVideoAndExecute, handleVideoEnd, skipVideo } = useRecruitFlow()
+  const { isPlayingVideo, playVideoAndExecute, handleVideoEnd, skipVideo, cancel } =
+    useRecruitFlow()
 
   const autoSkipVideo = computed(() => recruitConfigRaw.value.autoSkipVideo)
 
-  const { showResultOverlay, handleGacha, confirmStudentSelection } = useRecruitGacha(
-    students,
-    currencies,
-    saveCurrencies,
-    playVideoAndExecute,
-    autoSkipVideo,
-    currentPool
-  )
+  const { showResultOverlay, handleGacha, confirmStudentSelection, cancelPendingDraw } =
+    useRecruitGacha(
+      students,
+      currencies,
+      saveCurrencies,
+      playVideoAndExecute,
+      autoSkipVideo,
+      currentPool
+    )
 
   // Local state
   const stageBgVideoRef = ref<HTMLVideoElement | null>(null)
@@ -592,8 +630,6 @@
   let removeRecruitVisibleListener: (() => void) | null = null
   let removePickResultOpenListener: (() => void) | null = null
   let removePickResultResetListener: (() => void) | null = null
-
-  // __CONTINUE_HERE__
 
   // Computed properties
   const resolvedRecruitVideoPath = computed(() =>
@@ -622,6 +658,58 @@
     selectTicketDisplay: currencies.value.selectionTicket.toLocaleString(),
   }))
 
+  const selectionTicketCostText = computed(() => SELECTION_TICKET_CREDIT_COST.toLocaleString())
+
+  const gachaCostView = (count: 1 | 10) => {
+    if (count === 1 && currencies.value.recruitTicket1 > 0) {
+      return { icon: '/image/recruit_ticket_1.webp', text: '1' }
+    }
+    if (count === 10 && currencies.value.recruitTicket10 > 0) {
+      return { icon: '/image/recruit_ticket_10.webp', text: '1' }
+    }
+
+    const configured = (
+      count === 1 ? currentPool.value?.buttonCost1 : currentPool.value?.buttonCost2
+    )?.trim()
+    if (configured) {
+      return { icon: '', text: configured }
+    }
+    return { icon: '/image/pyroxene.png', text: count === 1 ? '120' : '1,200' }
+  }
+
+  const singleCostView = computed(() => gachaCostView(1))
+  const tenCostView = computed(() => gachaCostView(10))
+
+  const parsePoolDate = (value?: string) => {
+    const raw = value?.trim()
+    if (!raw) return null
+    const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/.exec(raw)
+    if (match) {
+      const [, year, month, day, hour = '0', minute = '0'] = match
+      const date = new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hour),
+        Number(minute)
+      )
+      return Number.isNaN(date.getTime()) ? null : date
+    }
+    const timestamp = Date.parse(raw)
+    return Number.isNaN(timestamp) ? null : new Date(timestamp)
+  }
+
+  const countdownNowMs = ref(Date.now())
+  let countdownTimer: ReturnType<typeof setInterval> | null = null
+
+  const selectionCountdownText = computed(() => {
+    const end = parsePoolDate(currentPool.value?.endTime)
+    if (!end) return ''
+    const remainingMs = end.getTime() - countdownNowMs.value
+    if (remainingMs <= 0) return ''
+    return `${Math.ceil(remainingMs / 86_400_000)}天`
+  })
+
   // Video control
   const pauseStageVideo = () => {
     stageBgVideoRef.value?.pause()
@@ -649,14 +737,31 @@
   // Watch shouldPlayStageMedia changes independently
   watch(shouldPlayStageMedia, syncStageMediaPlayback, { flush: 'post' })
 
+  const cancelPendingRecruit = () => {
+    cancelPendingDraw()
+    cancel()
+  }
+
   // Window actions
   const handleExit = async () => {
+    cancelPendingRecruit()
     audioApi.playClickSoundSafely()
     pauseStageVideo()
     try {
       await recruitApi.closeRecruit()
     } catch (e) {
       console.error('Failed to close recruit window:', e)
+    }
+  }
+
+  const handleGlobalKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    if (showSelectionModal.value) {
+      closeSelectionModal()
+    } else if (showDetailsModal.value) {
+      showDetailsModal.value = false
+    } else if (showReplenishDialog.value) {
+      closeReplenishDialog()
     }
   }
 
@@ -682,18 +787,29 @@
     })
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    document.addEventListener('keydown', handleGlobalKeydown)
+    countdownTimer = setInterval(() => {
+      countdownNowMs.value = Date.now()
+    }, 60_000)
     removeRecruitVisibleListener = recruitApi.onWindowVisible((visible) => {
       recruitWindowVisible.value = visible
       if (visible) {
         syncStageMediaPlayback()
       } else {
+        cancelPendingRecruit()
         pauseStageVideo()
       }
     })
   })
 
   onBeforeUnmount(() => {
+    cancelPendingRecruit()
     document.removeEventListener('visibilitychange', handleVisibilityChange)
+    document.removeEventListener('keydown', handleGlobalKeydown)
+    if (countdownTimer) {
+      clearInterval(countdownTimer)
+      countdownTimer = null
+    }
     if (typeof removeRecruitVisibleListener === 'function') {
       removeRecruitVisibleListener()
       removeRecruitVisibleListener = null
@@ -949,6 +1065,9 @@
       box-shadow 0.2s;
     flex-shrink: 0;
     border: 2px solid transparent;
+    padding: 0;
+    font: inherit;
+    text-align: left;
   }
 
   .sidebar-tab-item:not(.is-active):hover {
@@ -1159,6 +1278,7 @@
     transform: skewX(-15deg);
     border-radius: 4px;
     position: relative;
+    padding: 0;
   }
 
   .gacha-btn-inner {
@@ -1617,6 +1737,13 @@
       background 0.16s ease,
       transform 0.16s ease;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+    font: inherit;
+    text-align: left;
+  }
+
+  .student-select-card:focus-visible {
+    outline: 2px solid var(--ba-blue);
+    outline-offset: 2px;
   }
 
   .student-select-card:hover {
@@ -1640,6 +1767,13 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+  }
+
+  .student-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
   }
 
   .student-emoji {
@@ -1696,83 +1830,15 @@
     border-radius: 6px;
   }
 
-  /* CSS Backup Background animation styling */
+  /* Upstream ba-frontend-style fallback background */
   .ba-css-bg {
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, #d3eafc 0%, #aed6f8 100%);
+    min-height: 0;
+    height: 100%;
     overflow: hidden;
     z-index: 1;
-  }
-
-  .ba-bg-grids {
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(90deg, rgba(18, 138, 250, 0.05) 1px, transparent 1px),
-      linear-gradient(0deg, rgba(18, 138, 250, 0.05) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
-
-  .ba-bg-stripes {
-    position: absolute;
-    inset: -100px;
-    background: repeating-linear-gradient(
-      -45deg,
-      transparent,
-      transparent 40px,
-      rgba(255, 255, 255, 0.15) 40px,
-      rgba(255, 255, 255, 0.15) 80px
-    );
-    transform: translate(24px, 24px);
-  }
-
-  .ba-bg-shards {
-    position: absolute;
-    inset: 0;
-  }
-
-  .ba-shard {
-    position: absolute;
-    background: rgba(255, 255, 255, 0.25);
-    border-radius: 4px;
-    transform: rotate(45deg);
-  }
-
-  .ba-shard-1 {
-    width: 40px;
-    height: 40px;
-    left: 10%;
-    top: 20%;
-    animation-delay: 0s;
-  }
-  .ba-shard-2 {
-    width: 60px;
-    height: 60px;
-    right: 15%;
-    top: 30%;
-    animation-delay: 2s;
-  }
-  .ba-shard-3 {
-    width: 30px;
-    height: 30px;
-    left: 30%;
-    bottom: 15%;
-    animation-delay: 4s;
-  }
-  .ba-shard-4 {
-    width: 50px;
-    height: 50px;
-    right: 25%;
-    bottom: 20%;
-    animation-delay: 1s;
-  }
-
-  .ba-bg-rays {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 100% 0%, rgba(18, 138, 250, 0.15) 0%, transparent 60%);
-    opacity: 0.8;
+    isolation: isolate;
   }
 
   .currency-icon-img {

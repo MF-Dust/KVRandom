@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { resolveAssetUrl } from './assets'
+import { resolveAssetCssUrl, resolveAssetUrl } from './assets'
 
 // Mock @tauri-apps/api/core
 vi.mock('@tauri-apps/api/core', () => ({
@@ -21,9 +21,14 @@ describe('resolveAssetUrl', () => {
     expect(resolveAssetUrl('blob:http://localhost/123')).toBe('blob:http://localhost/123')
   })
 
-  it('preserves paths starting with /', () => {
+  it('preserves bundled asset paths starting with /', () => {
     expect(resolveAssetUrl('/image/random.svg')).toBe('/image/random.svg')
     expect(resolveAssetUrl('/sound/bgm.mp3')).toBe('/sound/bgm.mp3')
+    expect(resolveAssetUrl('/video/vid.mp4')).toBe('/video/vid.mp4')
+  })
+
+  it('converts other POSIX absolute paths using convertFileSrc', () => {
+    expect(resolveAssetUrl('/home/test/video.mp4')).toBe('asset://localhost//home/test/video.mp4')
   })
 
   it('converts Windows absolute paths using convertFileSrc', () => {
@@ -51,5 +56,10 @@ describe('resolveAssetUrl', () => {
 
   it('normalizes backslashes to forward slashes in relative paths', () => {
     expect(resolveAssetUrl('image\\subfolder\\icon.png')).toBe('/image/subfolder/icon.png')
+  })
+
+  it('quotes resolved URLs for safe use in CSS image properties', () => {
+    expect(resolveAssetCssUrl("image/a'b.png")).toBe('url("/image/a\'b.png")')
+    expect(resolveAssetCssUrl('')).toBe('')
   })
 })

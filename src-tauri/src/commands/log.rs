@@ -26,8 +26,9 @@ pub(crate) async fn renderer_log(app: AppHandle, level: String, text: String) ->
             }
             guard.log_dedup.insert(key, now);
             if guard.log_dedup.len() > 100 {
-                let cutoff = now - std::time::Duration::from_secs(10);
-                guard.log_dedup.retain(|_, time| *time > cutoff);
+                if let Some(cutoff) = now.checked_sub(std::time::Duration::from_secs(10)) {
+                    guard.log_dedup.retain(|_, time| *time > cutoff);
+                }
             }
         }
         push_log(&app, &state, level, &text);

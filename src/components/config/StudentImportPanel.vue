@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -20,7 +20,8 @@
         <span>名单导入～</span>
       </div>
       <p class="ba-card-desc">
-        老师每行写一个名字就好啦～也可以直接导入 CSV 或 TXT 文件，我会自动帮老师整理好的 ♪
+        老师每行写一个名字就好啦～TXT 也支持逗号分隔；CSV
+        文件可以使用「姓名,学院,社团」列，我会自动帮老师整理好的 ♪
       </p>
       <div class="ba-import-actions">
         <n-button type="primary" secondary @click="$emit('import-file')">
@@ -88,7 +89,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: 12px;
@@ -101,7 +102,7 @@
       transform 0.25s;
   }
 
-  .ba-card:hover {
+  .config-card:hover {
     box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
     transform: translateY(-1px);
   }

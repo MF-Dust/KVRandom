@@ -1,6 +1,6 @@
 /**
  * API command input/output types. Names mirror #[tauri::command] signatures
- * in src-tauri/src/commands.rs (will be split into src-tauri/src/commands/* in step 4).
+ * in src-tauri/src/commands/.
  */
 
 import type {

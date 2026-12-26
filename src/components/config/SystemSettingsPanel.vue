@@ -5,7 +5,7 @@
     </p>
 
     <!-- 管理员置顶 -->
-    <div class="ba-card ba-card-amber">
+    <div class="config-card ba-card-amber">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -50,7 +50,7 @@
     </div>
 
     <!-- 开机启动 -->
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -102,7 +102,7 @@
     </div>
 
     <!-- 检查更新 -->
-    <div class="ba-card ba-card-purple">
+    <div class="config-card ba-card-purple">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -138,22 +138,18 @@
         <n-button
           v-if="updateState.commitUrl"
           text
-          tag="a"
-          :href="updateState.commitUrl"
-          target="_blank"
           type="primary"
           size="small"
+          @click="openUpdateLink(updateState.commitUrl)"
         >
           看看这次更新～
         </n-button>
         <n-button
           v-if="updateState.releaseUrl"
           text
-          tag="a"
-          :href="updateState.releaseUrl"
-          target="_blank"
           type="primary"
           size="small"
+          @click="openUpdateLink(updateState.releaseUrl)"
         >
           去发布页面看看～
         </n-button>
@@ -161,7 +157,7 @@
     </div>
 
     <!-- 字体设置 -->
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -217,6 +213,18 @@
   defineEmits(['request-admin-elevation', 'create-admin-startup-task', 'check-update'])
 
   const config = useConfigModel()
+
+  const openUpdateLink = (url: string) => {
+    if (window.__TAURI_INTERNALS__) {
+      appApi.openExternalUrl(url).catch((error) => {
+        console.error('打开外部链接失败:', error)
+        window.alert('打开外部链接失败啦...老师可以手动复制链接查看～')
+      })
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+  }
+
   const fontOptions = ref<{ label: string; value: string }[]>([
     { label: '系统默认字体', value: '' },
     { label: '微软雅黑 (Microsoft YaHei)', value: 'Microsoft YaHei UI' },
@@ -259,7 +267,7 @@
     padding: 0 4px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: 12px;
@@ -272,7 +280,7 @@
       transform 0.25s;
   }
 
-  .ba-card:hover {
+  .config-card:hover {
     box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
     transform: translateY(-1px);
   }

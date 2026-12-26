@@ -1,0 +1,180 @@
+@font-face{font-family:BA Rounded;src:local("Microsoft YaHei"),local("PingFang SC"),local("Noto Sans CJK SC");font-style:normal;font-display:swap}
+@charset "UTF-8";
+/* BA adaptation, not a pixel-identical NGUI renderer.
+   Colors: serialized tint references. rem sizes, layout, shadows and easing: web choices.
+   Keep this file beside fonts/ and sprites/. Apply .ba-theme to the app root and portals. */
+.ba-theme{
+  --ba-navy:#2d4c72;--ba-ink:#2d4664;--ba-icon:#466397;--ba-cyan:#72daff;
+  --ba-btn-cyan:#72daff;--ba-btn-pale:#eaf4ff;--ba-btn-white:#fff;--ba-btn-yellow:#ffd340;
+  --ba-sky:#72daff;--ba-yellow:#ffee00;--ba-accent:#ffd340;--ba-paper:#fff;
+  --ba-popup:#f0f0f0;--ba-muted:#4c5866;--ba-line:#d4e2eb;--ba-scrim:rgb(0 0 0 / .498);
+  --ba-press-duration:167ms;--ba-press-ease:cubic-bezier(.42,.34,.12,1);
+  font-family:"BA Rounded","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ba-ink);background:#eaf4fb;line-height:1.55;isolation:isolate;
+}
+.ba-theme,.ba-theme *,.ba-theme *::before,.ba-theme *::after{box-sizing:border-box}
+.ba-theme button,.ba-theme input,.ba-theme select,.ba-theme textarea{font:inherit}
+.ba-theme button{color:inherit}
+.ba-theme :focus-visible{outline:3px solid var(--ba-navy);outline-offset:5px}
+.ba-theme [hidden]{display:none!important}
+.ba-shell{min-height:100vh;position:relative;background:#b7e0f6 url("background/Scenario_Bg.png") center top / cover no-repeat}
+/* The grid, crosses and speckles are in Scenario_Bg itself. Two additive polygon
+   layers breathe in opposite phase (TweenAlpha: .2↔.5, 1.25s each way).
+   Screen blend is a browser approximation of the original NGUI additive material. */
+.ba-shell::before,.ba-shell::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-position:center top;background-size:1080px 1080px;mix-blend-mode:screen;opacity:.2;animation:ba-background-breathe 1.25s linear infinite alternate}
+.ba-shell::before{background-image:linear-gradient(120deg,transparent 20%,#fff8 20% 38%,transparent 38% 72%,#ffffff45 72% 83%,transparent 83%),url("background/UITex_BGPoliLight_1.png")}
+.ba-shell::after{background-image:url("background/UITex_BGPoliLight_4.png");animation-direction:alternate-reverse;opacity:.5}
+@keyframes ba-background-breathe{from{opacity:.2}to{opacity:.5}}
+.ba-motion-paused::before,.ba-motion-paused::after{animation-play-state:paused}
+.ba-topbar{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.3rem clamp(1.25rem,5vw,5rem);background:var(--ba-paper);box-shadow:0 3px 8px #2d4c7210}
+.ba-topbar{position:relative;isolation:isolate}
+/* The original top-menu texture contains the translucent triangles in its RGB/alpha.
+   Keep its left area at natural proportions; do not stretch it across the whole header. */
+.ba-topbar::before{content:"";position:absolute;inset:0 auto 0 0;width:min(360px,60%);z-index:-1;pointer-events:none;background:url("sprites/Common_Top_Menu_Bg.png") left top / auto 180% no-repeat;mask-image:linear-gradient(90deg,#000 35%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent);opacity:.72}
+.ba-heading{position:relative;display:inline-block;margin:0;font-size:clamp(1.5rem,2.4vw,2.15rem);font-weight:800;letter-spacing:-.04em;line-height:1.35}
+.ba-heading::after{content:"";position:absolute;left:0;bottom:-.24rem;width:80%;height:4px;background:var(--ba-yellow);opacity:.937}
+.ba-eyebrow{margin:0 0 .5rem;font-size:.7rem;font-weight:800;letter-spacing:.2em;color:var(--ba-icon)}
+.ba-section-title{display:inline-block;position:relative;isolation:isolate;color:white;padding:.5rem 1.8rem;margin:0;font-size:1.2rem;letter-spacing:-.025em}
+.ba-section-title::before{content:"";position:absolute;inset:0;background:var(--ba-navy);transform:skewX(-30deg);z-index:-1;border-left:5px solid var(--ba-cyan)}
+.ba-button{--ba-button-angle:-10deg;--ba-button-fill:var(--ba-sky);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.65rem 1.45rem;border:0;background:transparent;cursor:pointer;white-space:normal;text-align:center;font-weight:700;letter-spacing:-.025em;transition:transform var(--ba-press-duration) var(--ba-press-ease)}
+.ba-button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(var(--ba-button-angle));border-radius:4px;background:var(--ba-button-fill);box-shadow:0 3px 5px #2d4c7226;transition:filter 120ms ease}
+.ba-button::after{content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;transform:skewX(var(--ba-button-angle));background:linear-gradient(120deg,transparent 56%,#ffffff35 56%,#ffffff35 75%,transparent 75%);border-radius:3px}
+.ba-button--card{--ba-button-angle:-30deg}
+.ba-button--secondary{--ba-button-fill:var(--ba-btn-pale)}
+.ba-button--white{--ba-button-fill:var(--ba-btn-white)}
+.ba-button--accent{--ba-button-fill:var(--ba-btn-yellow);color:var(--ba-navy)}
+.ba-button:hover:not(:disabled)::before{filter:brightness(1.04)}
+.ba-button:active:not(:disabled){transform:scale(.95)}
+.ba-button:disabled{--ba-button-fill:#dce3e9;color:#617386;cursor:not-allowed}
+.ba-button:disabled::after{display:none}
+.ba-button:disabled::before{box-shadow:none}
+.ba-card{position:relative;isolation:isolate;display:flex;align-items:center;gap:1.5rem;padding:1.5rem 2rem 1.5rem 2.5rem;margin-inline:1.8rem;min-width:0}
+.ba-card::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--ba-paper) url("background/Image_AngleBtn_Deco.png") right center / auto 100% no-repeat;border-radius:6px;transform:skewX(-30deg);box-shadow:0 3px 3px #2d4c723b,0 1px 0 #fff inset}
+/* The three serialized cyan widgets overlap at x≈20. Visually this is one edge,
+   with a pale triangular foot; it is NOT three parallel separated stripes.
+   Skewed pseudoelement shares the card's origin so the edge stays attached. */
+.ba-card::after{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-30deg);border-radius:6px;border-left:8px solid var(--ba-cyan);background:url("background/card-foot.svg") left bottom / 70px 50px no-repeat;pointer-events:none}
+.ba-card__content{flex:1;min-width:0}
+.ba-card h2,.ba-card h3{margin:0 0 .3rem;font-weight:800;letter-spacing:-.025em;overflow-wrap:anywhere}
+.ba-card p{margin:0;color:var(--ba-muted);font-size:.92rem;overflow-wrap:anywhere}
+.ba-card__number{font-size:3.5rem;font-weight:800;line-height:1;color:#72daff66;letter-spacing:-.07em;pointer-events:none}
+.ba-tag{display:inline-block;padding:.15rem .65rem;font-size:.7rem;font-weight:700;color:white;background:var(--ba-navy);border-radius:2px;letter-spacing:.04em}
+.ba-panel{background:var(--ba-paper);padding:1.6rem;border:1px solid #dce9f2;border-radius:7px;box-shadow:0 3px 9px #2d4c720b;min-width:0}
+.ba-panel h2{margin:0 0 1.2rem;font-size:1.2rem;letter-spacing:-.025em}
+.ba-field{display:grid;gap:.4rem;margin-block:1rem;font-size:.9rem;font-weight:700}
+.ba-input{display:block;width:100%;min-width:0;min-height:44px;padding:.65rem .8rem;color:var(--ba-ink);background:#f3f8fc;border:1px solid #a6bfd1;border-radius:4px;font-weight:400;letter-spacing:normal}
+.ba-input:focus{border-color:var(--ba-icon)}
+.ba-input[aria-invalid=true]{border-color:#a33b3b}
+.ba-error{color:#913333;font-size:.85rem} /* Product validation, not an alleged original BA palette. */
+.ba-help{color:var(--ba-muted);font-size:.82rem;margin:.35rem 0}
+.ba-icon{display:inline-block;width:1.25rem;height:1.25rem;background:currentColor;mask:var(--ba-icon-image) center/contain no-repeat;-webkit-mask:var(--ba-icon-image) center/contain no-repeat}
+.ba-icon--search{--ba-icon-image:url("sprites/Common_Icon_Search.png")}
+.ba-icon--close{--ba-icon-image:url("sprites/Common_Icon_Close.png")}
+.ba-dialog{width:min(560px,calc(100% - 2rem));max-height:calc(100dvh - 2rem);padding:0;border:1px solid #ffffffad;border-radius:12px;background:var(--ba-popup);box-shadow:0 18px 50px #172b4059;overflow:hidden}
+.ba-dialog--wide{width:min(1080px,calc(100% - 2rem))}
+.ba-dialog::after{content:"";position:absolute;right:0;bottom:0;width:70%;height:65%;z-index:0;pointer-events:none;background:url("fx/Popup_Img_Deco_1.png") right bottom / contain no-repeat;opacity:.65}
+.ba-fx-canvas::backdrop{background:transparent;pointer-events:none}
+.ba-dialog[open]{display:flex;flex-direction:column;animation:ba-popup-enter 333ms ease-out}
+.ba-dialog::backdrop{background:var(--ba-scrim)}
+.ba-dialog__header{position:relative;isolation:isolate;z-index:1;flex:none;display:grid;place-items:center;min-height:72px;padding:.75rem 4rem;background:#eef3f4;border-bottom:2px solid #d7dfe2}
+.ba-dialog__header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("fx/Popup_Img_Deco_2.png") left top / auto 100% no-repeat;opacity:.88}
+.ba-dialog__header .ba-heading{font-size:1.9rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.ba-dialog__header .ba-heading::after{left:50%;transform:translateX(-50%);bottom:-.85rem;width:3.8rem;height:4px}
+.ba-dialog__close{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;color:var(--ba-ink)}
+.ba-dialog__close .ba-icon{width:28px;height:28px}
+.ba-dialog__close:hover{color:#168dc3}
+.ba-theme .ba-dialog__close:focus-visible{outline:none;color:#087cae}
+.ba-dialog__close:focus-visible .ba-icon{filter:drop-shadow(0 0 3px #72daff);transform:scale(1.12)}
+.ba-dialog__body{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:1.5rem 2rem;scrollbar-color:#80cbe8 #e2eaee}
+.ba-dialog__body>form{margin:0}
+.ba-dialog__actions{position:relative;z-index:1;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:1.2rem;margin-top:1.5rem;padding:.5rem}
+.ba-dialog__footer{position:relative;z-index:1;flex:none;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 2rem;border-top:1px solid #d2dce1;background:#f0f2f3cf}
+.ba-icon-button{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border:0;border-radius:4px;background:var(--ba-btn-pale);cursor:pointer}
+.ba-settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem}
+.ba-settings-section{min-width:0}
+.ba-setting{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.2rem;row-gap:.35rem;padding:1rem 0;border-bottom:1px solid #d2dce180}
+.ba-setting__title{font-size:1.05rem;font-weight:700;color:var(--ba-ink)}
+.ba-setting__help{grid-column:1;margin:0;font-size:.8rem;color:var(--ba-muted);line-height:1.5}
+.ba-setting>button{grid-column:2;grid-row:1 / span 2;min-width:92px;align-self:center}
+.ba-setting__value{display:inline-block;margin-left:.8rem;font-size:.8rem;color:var(--ba-navy);font-weight:700;min-width:2.5ch}
+.ba-range-field{display:grid;grid-template-columns:5rem minmax(0,1fr) 3rem;gap:1rem;align-items:center;margin-block:.5rem}
+.ba-range{--ba-range-fill:70%;appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+.ba-range::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ba-cyan) 0 var(--ba-range-fill),#687078 var(--ba-range-fill) 100%)}
+.ba-range::-moz-range-track{height:4px;background:#687078}.ba-range::-moz-range-progress{height:4px;background:var(--ba-cyan)}
+.ba-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;background:#ffffffc7;border:1px solid #a9bbc8;border-bottom-color:var(--ba-ink);border-radius:50%}
+.ba-range::-moz-range-thumb{width:24px;height:24px;background:#ffffffc7;border:1px solid #a9bbc8;border-radius:50%}
+.ba-range-field output{text-align:right;font-size:.85rem;font-variant-numeric:tabular-nums}
+.ba-button[role=switch][aria-checked=false]{--ba-button-fill:var(--ba-btn-pale)}
+.ba-tabs{display:flex;gap:1rem;flex-wrap:wrap;padding:.4rem .5rem;margin-bottom:1rem}
+.ba-tab{--ba-button-fill:var(--ba-btn-pale)}.ba-tab[aria-selected=true]{--ba-button-fill:var(--ba-btn-cyan);color:var(--ba-navy)}
+.ba-progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:0;background:#e2eaf0}
+.ba-progress::-webkit-progress-bar{background:#e2eaf0}.ba-progress::-webkit-progress-value{background:var(--ba-cyan)}.ba-progress::-moz-progress-bar{background:var(--ba-cyan)}
+.ba-spinner{display:inline-block;width:16px;height:16px;border:2px solid #2d466430;border-top-color:var(--ba-ink);border-radius:50%;animation:ba-spin .8s linear infinite}@keyframes ba-spin{to{transform:rotate(360deg)}}
+.ba-menu{inset:auto;margin:0;width:210px;padding:.5rem;border:1px solid #bdd4e1;border-radius:6px;background:#f3f6f7;box-shadow:0 8px 24px #172b4033}
+.ba-menu__item{display:block;width:100%;min-height:44px;padding:.5rem .8rem;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:3px}
+.ba-menu__item:hover,.ba-menu__item:focus-visible{background:#cff0fc}
+.ba-toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);z-index:40;width:max-content;max-width:calc(100% - 2rem);padding:.8rem 1.5rem;background:var(--ba-navy);color:white;border-left:5px solid var(--ba-cyan);border-radius:3px;box-shadow:0 4px 16px #172b4030;pointer-events:none;font-size:.85rem}
+@keyframes ba-popup-enter{from{opacity:.02;transform:translateY(24px) scaleY(.95)}to{opacity:1;transform:none}}
+@media(max-width:760px){
+  .ba-topbar{align-items:flex-start;flex-wrap:wrap;padding:1.2rem}
+  .ba-card{margin-inline:.7rem;padding:1.15rem 1.3rem 1.15rem 1.5rem;flex-wrap:wrap;gap:1rem}
+  .ba-card::before,.ba-card::after{transform:skewX(-10deg)} /* responsive adaptation */
+  .ba-card__number{font-size:2.4rem}.ba-card__content{flex-basis:60%}
+  .ba-button--card{--ba-button-angle:-10deg}.ba-panel{padding:1.2rem}
+  .ba-settings-grid{grid-template-columns:1fr;gap:1.5rem}
+  .ba-dialog__body{padding:1.2rem}.ba-dialog__footer{padding:1rem 1.2rem}
+  .ba-dialog__header{min-height:64px}.ba-dialog__header .ba-heading{font-size:1.6rem}
+  .ba-range-field{grid-template-columns:4rem minmax(0,1fr) 2.8rem;gap:.6rem}
+}
+@media(prefers-reduced-motion:reduce){.ba-theme,.ba-theme::before,.ba-theme::after,.ba-theme *,.ba-theme *::before,.ba-theme *::after{animation:none!important;transition:none!important}}
+
+/* Options reference: pale cyan category rail, white selection, inset content.
+   Values, icons and category names belong to the target product. */
+.ba-options{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:390px;border:1px solid #a9c3d2;border-radius:3px;background:#fff;box-shadow:0 3px 4px #2d4c7215;overflow:hidden}
+.ba-options-nav{display:flex;flex-direction:column;position:relative;background:#c5eafb;padding-bottom:3rem}
+.ba-theme .ba-options-tab{position:relative;min-height:74px;width:100%;padding:1rem;border:0;background:transparent;color:#24576d;font-weight:800;font-size:1.4rem;cursor:pointer}
+.ba-options-tab::after{content:"";position:absolute;left:8%;right:8%;bottom:0;border-bottom:1px solid #8cbdcd66}
+.ba-theme .ba-options-tab[aria-selected=true]{background:white;color:var(--ba-ink)}
+.ba-theme .ba-options-tab:focus-visible{outline:2px solid var(--ba-navy);outline-offset:-5px}
+.ba-options-pane{min-width:0;padding:10px;background:#fff}
+.ba-options-panel{min-width:0;padding:8px;background:#eee;box-shadow:inset 0 0 5px #d0d6da}
+.ba-option-group{min-width:0;margin:0 0 8px;padding:1rem 1.2rem;background:#fff;border:0}
+.ba-option-group:last-child{margin-bottom:0}
+.ba-option-title{margin:0 0 .75rem;padding:0 0 .75rem 0;font-size:1.15rem;font-weight:500;border-bottom:1px dashed #d5dbde}
+.ba-option-title::before{content:"";display:inline-block;width:3px;height:1.1em;margin-right:.4rem;background:#75d1e6;vertical-align:-.12em}
+.ba-option-group .ba-help{margin-bottom:.7rem}
+.ba-option-choices{display:flex;gap:.5rem 2rem;flex-wrap:wrap}
+.ba-radio{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;cursor:pointer;color:#788590}
+.ba-radio:has(input:checked){color:var(--ba-ink)}
+.ba-radio input{appearance:none;width:26px;height:26px;flex:none;margin:0;border:1px solid #adb9bf;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px white;cursor:pointer}
+.ba-radio input:checked{background:linear-gradient(130deg,#96efff,#35b8ee);border-color:#8ba6b4}
+.ba-radio:has(input:disabled){opacity:.5;cursor:not-allowed}
+.ba-option-note{margin:8px 0;padding:.6rem .8rem;background:#d6effc;border:1px solid #b7d3df;border-radius:3px;font-size:.85rem}
+.ba-volume-row{display:grid;grid-template-columns:6rem minmax(0,1fr) 3rem;gap:1rem;align-items:center;padding:1.25rem .5rem;border-bottom:1px solid #d8dddf}
+.ba-volume-row:last-child{border:0}
+.ba-volume-label{font-size:1.12rem;white-space:nowrap;border-left:3px solid #75d1e6;padding-left:.5rem}
+.ba-volume-control{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:.8rem;align-items:center;min-width:0}
+.ba-volume-icon{width:26px;height:30px;color:#52c8f0;filter:drop-shadow(0 1px 0 #58889b)}
+.ba-volume-track{position:relative;min-width:0}
+.ba-volume-track::before,.ba-volume-track::after{content:"";position:absolute;top:50%;width:25px;height:25px;transform:translateY(-50%);border-radius:50%;background:#d0d7da;pointer-events:none}
+.ba-volume-track::before{left:0}.ba-volume-track::after{right:0}
+.ba-volume-range{position:relative;z-index:1;padding-inline:0}
+.ba-volume-range::-webkit-slider-runnable-track{height:5px;background:#cdd5d9;border-radius:4px}
+.ba-volume-range::-moz-range-track{height:5px;background:#cdd5d9;border-radius:4px}.ba-volume-range::-moz-range-progress{background:transparent}
+.ba-volume-range::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8.5px;background:linear-gradient(135deg,#9af0ff,#36b8ee);border:1px solid #699aad;box-shadow:0 0 0 3px #cbd6dcaa}
+.ba-volume-range::-moz-range-thumb{width:22px;height:22px;background:linear-gradient(135deg,#9af0ff,#36b8ee);border:1px solid #699aad;box-shadow:0 0 0 3px #cbd6dcaa}
+.ba-volume-row output{font-size:.8rem;text-align:right}
+/* Sparse quartet accent, not a universal signature or an interaction control. */
+.ba-motifs{display:block;width:72px;height:16px;color:#86b4ce;opacity:.6;pointer-events:none}
+.ba-options-nav>.ba-motifs{position:absolute;left:12px;bottom:14px}
+/* Optional navigation dock: authored blue/white relief icons over a faceted plate. */
+.ba-dock{position:relative;isolation:isolate;display:flex;align-items:end;gap:.5rem;padding:.2rem 1.5rem .6rem;margin:2.6rem 0 1rem;min-height:90px}
+.ba-dock::before{content:"";position:absolute;inset:24px 0 0;z-index:-1;background:#ffffffdf url("fx/Popup_Img_Deco_2.png") left center/auto 100% no-repeat;border-radius:5px;transform:skewX(-8deg);box-shadow:0 3px 6px #2d4c7220}
+.ba-dock-item{position:relative;display:flex;flex:1;min-width:70px;min-height:80px;flex-direction:column;align-items:center;justify-content:end;gap:.1rem;border:0;background:transparent;text-decoration:none;color:var(--ba-ink);font-weight:800;cursor:pointer}
+.ba-dock-icon{width:48px;height:48px;filter:drop-shadow(0 2px 0 #647a8f55);transition:transform var(--ba-press-duration) var(--ba-press-ease)}
+.ba-dock-item:hover .ba-dock-icon{transform:translateY(-3px)}
+.ba-dock-item[aria-current=page]::after{content:"";width:22px;height:3px;background:var(--ba-yellow)}
+.ba-dock-end{display:flex;flex-direction:column;align-items:center;align-self:end;margin-left:auto;gap:.15rem;padding:0 .5rem .25rem}
+.ba-dock-end time{font-size:.85rem;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.ba-options{grid-template-columns:125px minmax(0,1fr)}.ba-theme .ba-options-tab{font-size:1.2rem}.ba-volume-row{grid-template-columns:1fr 3rem;gap:.4rem}.ba-volume-label{grid-column:1 / -1}.ba-option-group{padding:.9rem}.ba-dock{padding-inline:.3rem}.ba-dock-end{display:none}}
+@media(max-width:520px){.ba-options{grid-template-columns:minmax(0,1fr)}.ba-options-nav{flex-direction:row;padding:0}.ba-theme .ba-options-tab{min-height:52px;min-width:0;padding:.5rem .2rem;font-size:.95rem}.ba-options-tab::after{display:none}.ba-options-nav>.ba-motifs{display:none}.ba-options-pane{padding:6px}.ba-option-choices{gap:.2rem 1rem}.ba-volume-control{grid-template-columns:20px minmax(0,1fr) 20px;gap:.5rem}.ba-volume-icon{width:20px}.ba-volume-row{padding:.9rem 0;gap:.6rem}.ba-dock-item{min-width:0;font-size:.85rem}.ba-dock-icon{width:40px;height:40px}}

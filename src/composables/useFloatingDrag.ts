@@ -21,6 +21,8 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
   const pendingDy = ref(0)
   const rafId = ref(0)
   let dragCommandQueue: Promise<unknown> = Promise.resolve()
+  let moveQueued = false
+  let nativeDragging = false
 
   const enqueueDragCommand = (task: DragTask) => {
     dragCommandQueue = dragCommandQueue
@@ -63,10 +65,21 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
       rafId.value = 0
       return
     }
-    const dx = pendingDx.value
-    const dy = pendingDy.value
-    enqueueDragCommand(() => floatingButtonApi.moveDrag(dx, dy))
     rafId.value = 0
+    if (moveQueued) return
+    moveQueued = true
+    let sentDx = pendingDx.value
+    let sentDy = pendingDy.value
+    enqueueDragCommand(() => {
+      sentDx = pendingDx.value
+      sentDy = pendingDy.value
+      return floatingButtonApi.moveDrag(sentDx, sentDy)
+    }).finally(() => {
+      moveQueued = false
+      if (isDragging.value && (sentDx !== pendingDx.value || sentDy !== pendingDy.value)) {
+        scheduleMove()
+      }
+    })
   }
 
   const scheduleMove = () => {
@@ -81,7 +94,26 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     }
   }
 
+  const capturePointer = (target: Element | null, pointerId: number) => {
+    try {
+      target?.setPointerCapture?.(pointerId)
+    } catch (error) {
+      console.warn('Floating pointer capture failed:', error)
+    }
+  }
+
+  const releasePointer = (target: Element | null, pointerId: number) => {
+    try {
+      if (target?.hasPointerCapture?.(pointerId)) {
+        target.releasePointerCapture(pointerId)
+      }
+    } catch (error) {
+      console.warn('Floating pointer release failed:', error)
+    }
+  }
+
   const handlePointerDown = (event: PointerEvent) => {
+    if (nativeDragging) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     pointerDown.value = true
     activePointerId.value = event.pointerId
@@ -91,16 +123,12 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     startGlobalY.value = point.y
     pendingDx.value = 0
     pendingDy.value = 0
-    dragCommandQueue = Promise.resolve()
     cancelScheduledMove()
-    const target = event.currentTarget as Element | null
-    if (target && 'setPointerCapture' in target) {
-      target.setPointerCapture(event.pointerId)
-    }
+    capturePointer(event.currentTarget as Element | null, event.pointerId)
   }
 
   const handlePointerMove = (event: PointerEvent) => {
-    if (activePointerId.value !== event.pointerId) return
+    if (nativeDragging || activePointerId.value !== event.pointerId) return
     if (!pointerDown.value) return
 
     const point = getGlobalPoint(event)
@@ -111,6 +139,24 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
 
     if (!isDragging.value && movedEnough) {
       isDragging.value = true
+      if (event.pointerType === 'mouse') {
+        nativeDragging = true
+        const target = event.currentTarget as Element | null
+        releasePointer(target, event.pointerId)
+        floatingButtonApi
+          .dragMouse()
+          .then(() => floatingButtonApi.endDrag())
+          .catch((error) => {
+            console.warn('Floating native drag failed:', error)
+          })
+          .finally(() => {
+            nativeDragging = false
+            pointerDown.value = false
+            activePointerId.value = null
+            isDragging.value = false
+          })
+        return
+      }
       enqueueDragCommand(() => floatingButtonApi.startDrag())
     }
 
@@ -122,6 +168,7 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
   }
 
   const handlePointerUp = async (event: PointerEvent) => {
+    if (nativeDragging) return
     if (activePointerId.value !== event.pointerId) return
     if (!pointerDown.value) return
 
@@ -142,16 +189,14 @@ export function useFloatingDrag(emit: FloatingEmit, options: FloatingDragOptions
     pointerDown.value = false
     activePointerId.value = null
     isDragging.value = false
-    const target = event.currentTarget as Element | null
-    if (target && 'releasePointerCapture' in target) {
-      target.releasePointerCapture(event.pointerId)
-    }
+    releasePointer(event.currentTarget as Element | null, event.pointerId)
     if (finishDrag) {
       await finishDrag
     }
   }
 
   const handlePointerCancel = (event: PointerEvent) => {
+    if (nativeDragging) return
     if (activePointerId.value !== null && activePointerId.value !== event.pointerId) return
     if (isDragging.value) {
       cancelScheduledMove()

@@ -2,8 +2,9 @@ use std::fs;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::config::{
-    current_config_signature, normalize_config_value, parse_student_list_text_impl, save_config,
-    save_student_list, AppConfig, Student, StudentListParseResult,
+    current_config_signature, normalize_config_value, parse_student_list_csv_impl,
+    parse_student_list_text_impl, save_config, save_student_list, AppConfig, Student,
+    StudentListParseResult,
 };
 use crate::error::{AppError, AppResult};
 use crate::models::ApiResult;
@@ -55,10 +56,16 @@ pub(crate) async fn import_student_list_from_file(
             return Ok(None);
         };
         let raw_text = fs::read_to_string(&path)?;
-        Ok(Some(parse_student_list_text_impl(
-            &raw_text,
-            &existing_students,
-        )))
+        let is_csv = path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("csv"));
+        let result = if is_csv {
+            parse_student_list_csv_impl(&raw_text, &existing_students)
+        } else {
+            parse_student_list_text_impl(&raw_text, &existing_students)
+        };
+        Ok(Some(result))
     })
     .await?
 }
@@ -104,6 +111,10 @@ pub(crate) async fn save_app_config(
     tauri::async_runtime::spawn_blocking(move || -> AppResult<ApiResult> {
         let state = app.state::<AppState>();
         let normalized = normalize_config_value(config);
+        let _write_guard = state
+            .config_write
+            .lock()
+            .map_err(|_| AppError::state_locked())?;
         save_student_list(&app, &normalized.student_list)?;
         save_config(&app, &normalized)?;
         let config_signature = current_config_signature(&app).ok().flatten();

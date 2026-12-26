@@ -61,7 +61,7 @@ fn run_audio_thread(rx: mpsc::Receiver<AudioCommand>, app: AppHandle) {
                 let path = if paths.is_empty() {
                     "sound/bgm.mp3".to_string()
                 } else {
-                    let index = rand::thread_rng().gen_range(0..paths.len());
+                    let index = rand::rng().random_range(0..paths.len());
                     paths[index].clone()
                 };
                 let owned_bytes;

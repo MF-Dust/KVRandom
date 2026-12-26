@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -36,7 +36,11 @@
 
       <div class="ba-form-item">
         <label class="ba-label">页面背景</label>
-        <n-input v-model:value="config.appearance.pageBackground" />
+        <n-input
+          v-model:value="config.appearance.pageBackground"
+          placeholder="留空使用 Blue Archive 风格背景"
+        />
+        <p class="ba-field-hint">支持 CSS 颜色或渐变；留空时使用内置 BA 场景背景。</p>
       </div>
 
       <div class="ba-form-grid-2">
@@ -72,7 +76,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: var(--ba-card-radius, 12px);
@@ -108,6 +112,12 @@
     font-size: 14px;
     font-weight: 600;
     color: #1a3a5c;
+  }
+
+  .ba-field-hint {
+    margin: 0;
+    font-size: 12px;
+    color: #8ca3bf;
   }
 
   .ba-toggle-row {

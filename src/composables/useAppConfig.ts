@@ -32,7 +32,9 @@ export function useAppConfig(appApi: AppApi, addLog: AddLog) {
     } catch (error) {
       console.error('加载配置失败:', error)
       addLog('error', '加载配置失败...老师检查一下后端有没有启动～')
-      window.alert('配置页面初始化失败啦...')
+      if (window.__TAURI_INTERNALS__) {
+        window.alert('配置页面初始化失败啦...')
+      }
     }
   }
 
@@ -52,9 +54,54 @@ export function useAppConfig(appApi: AppApi, addLog: AddLog) {
     }
   }
 
+  const validateRecruitPools = () => {
+    const pools = config.value.recruitPools || []
+    for (const pool of pools) {
+      pool.id = pool.id.trim()
+      pool.name = pool.name.trim()
+    }
+    if (pools.some((pool) => !pool.id || !pool.name)) {
+      return '卡池 ID 和名称不能为空哦～'
+    }
+    const seen = new Set<string>()
+    for (const pool of pools) {
+      const id = pool.id
+      if (seen.has(id)) {
+        return `卡池 ID「${id}」重复了，保存前请先改成唯一值哦～`
+      }
+      seen.add(id)
+
+      const boostNames = new Set<string>()
+      for (const boost of pool.rateBoostStudents || []) {
+        boost.studentName = boost.studentName.trim()
+        if (!boost.studentName) {
+          return `卡池「${pool.name}」里有未选择学生的概率提升项哦～`
+        }
+        if (boostNames.has(boost.studentName)) {
+          return `卡池「${pool.name}」里「${boost.studentName}」的概率提升重复了哦～`
+        }
+        boostNames.add(boost.studentName)
+        if (
+          !Number.isFinite(boost.boostMultiplier) ||
+          boost.boostMultiplier < 1 ||
+          boost.boostMultiplier > 100
+        ) {
+          return `卡池「${pool.name}」里「${boost.studentName}」的提升倍数要在 1-100 之间哦～`
+        }
+      }
+    }
+    return ''
+  }
+
   const saveConfig = async (syncTextToList: SyncTextToList) => {
     try {
       await syncTextToList({ updateText: true })
+      const poolError = validateRecruitPools()
+      if (poolError) {
+        addLog('error', poolError)
+        window.alert(poolError)
+        return
+      }
       await appApi.saveConfig(config.value)
       addLog('success', '配置保存成功！已经生效啦～')
       window.alert('配置保存成功！已经生效啦～')

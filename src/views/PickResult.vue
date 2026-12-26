@@ -40,13 +40,16 @@
 
   const handleConfirm = () => {
     if (!canClose.value || isClosing.value) return
-    closeResult()
+    void closeResult()
   }
 
   const handleDrawAgain = () => {
     if (!canClose.value || isClosing.value) return
-    closeResult()
-    emit('draw-again')
+    void closeResult().then((closed) => {
+      if (closed) {
+        emit('draw-again')
+      }
+    })
   }
 
   const onKeydown = (e: KeyboardEvent) => {
@@ -66,7 +69,7 @@
 
 <template>
   <div
-    class="result-stage"
+    class="result-stage ba-theme"
     :class="{ 'is-closing': isClosing }"
     :style="stageStyle"
     tabindex="0"

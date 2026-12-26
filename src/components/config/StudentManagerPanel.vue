@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -20,8 +20,8 @@
         <span>名单一览～</span>
       </div>
       <p class="ba-card-desc">
-        老师可以在这里查看所有人和他们的抽取权重哦～默认权重是
-        1.0，数值越高就越容易被抽到，很简单对吧！
+        老师可以在这里查看所有人和他们的抽取权重哦～默认权重是 1.0，数值越高就越容易被抽到；权重为 0
+        的学生不会被抽中。
       </p>
       <div class="ba-toggle-row">
         <n-switch v-model:value="config.allowRepeatDraw" />
@@ -29,7 +29,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div v-if="config.studentList.length === 0" class="ba-empty-state">
         <img src="/image/Arona_Empty.webp" alt="阿罗娜空空" class="ba-empty-img" />
         <p>这里还没有名单呢～老师先去「导入名单」填写一下吧</p>
@@ -42,7 +42,7 @@
                 <th class="col-name">名字</th>
                 <th class="col-academy">学院</th>
                 <th class="col-club">社团</th>
-                <th class="col-weight">权重（0.0 - 2.0）</th>
+                <th class="col-weight">权重（0=不抽中，最大2.0）</th>
                 <th class="col-action">删除</th>
               </tr>
             </thead>
@@ -210,7 +210,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: 12px;
@@ -223,7 +223,7 @@
       transform 0.25s;
   }
 
-  .ba-card:hover {
+  .config-card:hover {
     box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
     transform: translateY(-1px);
   }

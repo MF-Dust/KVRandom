@@ -22,13 +22,36 @@ fn asset_candidate_from_base(base: &Path, relative: &str) -> PathBuf {
     base.join("public").join(relative)
 }
 
-pub(crate) fn load_asset_bytes(app: &AppHandle, relative_path: &str) -> Vec<u8> {
-    let relative = relative_path.trim_start_matches('/');
-    let direct_path = Path::new(relative);
-    if direct_path.is_absolute() {
+fn normalize_asset_relative_path(path: &str) -> Option<&str> {
+    let trimmed = path.trim().trim_start_matches('/');
+    let without_public = trimmed
+        .strip_prefix("public/")
+        .or_else(|| trimmed.strip_prefix("public\\"))
+        .unwrap_or(trimmed);
+    if Path::new(without_public)
+        .components()
+        .any(|component| matches!(component, std::path::Component::ParentDir))
+    {
+        return None;
+    }
+    Some(without_public)
+}
+
+pub(crate) fn load_asset_bytes(app: &AppHandle, asset_path: &str) -> Vec<u8> {
+    let trimmed_path = asset_path.trim();
+    let direct_path = Path::new(trimmed_path);
+    if direct_path.is_absolute() || trimmed_path.starts_with("\\\\") {
         return fs::read(direct_path).unwrap_or_default();
     }
+    let Some(relative) = normalize_asset_relative_path(asset_path) else {
+        return Vec::new();
+    };
     let mut candidates = Vec::new();
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            candidates.push(asset_candidate_from_base(exe_dir, relative));
+        }
+    }
     if let Ok(current_dir) = std::env::current_dir() {
         candidates.push(asset_candidate_from_base(&current_dir, relative));
         if current_dir
@@ -53,6 +76,19 @@ pub(crate) fn load_asset_bytes(app: &AppHandle, relative_path: &str) -> Vec<u8> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalize_asset_relative_path_strips_public_and_rejects_parent_traversal() {
+        assert_eq!(
+            normalize_asset_relative_path("/public/sound/bgm.mp3"),
+            Some("sound/bgm.mp3")
+        );
+        assert_eq!(
+            normalize_asset_relative_path("sound/bgm.mp3"),
+            Some("sound/bgm.mp3")
+        );
+        assert_eq!(normalize_asset_relative_path("../secret.mp3"), None);
+    }
 
     #[test]
     fn asset_candidate_uses_public_resource_layout() {

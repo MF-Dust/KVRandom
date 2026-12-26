@@ -83,6 +83,7 @@ export interface RecruitConfig {
   replenishTitleText: string
   replenishConfirmText: string
   replenishCancelText: string
+  /** Legacy display strings kept for YAML compatibility; the recruit resource bar uses the simulated inventory values. */
   apDisplay: string
   creditDisplay: string
   pyroxeneDisplay: string

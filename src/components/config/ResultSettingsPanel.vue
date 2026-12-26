@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -52,7 +52,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -120,7 +120,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -193,10 +193,7 @@
   import { useConfigModel } from '../../composables/useConfigModel'
 
   type PickResultAssetField =
-    | 'gachaSoundPath'
-    | 'blueEnvelopeImage'
-    | 'goldEnvelopeImage'
-    | 'pinkEnvelopeImage'
+    'gachaSoundPath' | 'blueEnvelopeImage' | 'goldEnvelopeImage' | 'pinkEnvelopeImage'
 
   const config = useConfigModel()
 
@@ -215,7 +212,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: var(--ba-card-radius, 12px);

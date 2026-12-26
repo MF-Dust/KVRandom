@@ -3,7 +3,7 @@
  * Field names match serde camelCase output.
  */
 
-export type Rarity = 'red' | 'pink' | 'blue' | string
+export type Rarity = 'blue' | 'gold' | 'pink' | string
 
 export interface Student {
   name: string

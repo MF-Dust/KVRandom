@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header-row">
         <div class="ba-card-header">
           <svg
@@ -26,7 +26,7 @@
 
     <div
       v-if="!config.recruitPools || config.recruitPools.length === 0"
-      class="ba-card ba-empty-card"
+      class="config-card ba-empty-card"
     >
       <div class="ba-empty-state">
         <img src="/image/Arona_Empty.webp" alt="空" class="ba-empty-img" />
@@ -35,11 +35,11 @@
     </div>
 
     <div v-else class="ba-pools-list">
-      <n-collapse arrow-placement="right" :default-expanded-names="[config.recruitPools[0]?.id]">
+      <n-collapse arrow-placement="right" :default-expanded-names="[0]">
         <n-collapse-item
           v-for="(pool, index) in config.recruitPools"
-          :key="pool.id"
-          :name="pool.id"
+          :key="`${pool.id}-${index}`"
+          :name="index"
           class="ba-pool-collapse-item"
         >
           <template #header>
@@ -327,7 +327,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: 12px;

@@ -1,1 +1,12 @@
-/* Leave empty for global styles, now everything is contained in App.vue */
+/* Project-level adaptation layer for the vendored ba-frontend-style package. */
+.ba-theme {
+  font-family: var(
+    --ba-font-family,
+    'BA Rounded',
+    'Noto Sans SC',
+    'Noto Sans CJK SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif
+  );
+}

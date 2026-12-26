@@ -21,6 +21,7 @@ src-tauri/tauri.conf.json
 
 # Bundled static assets
 public/
+src/ba/assets/
 
 # Markdown source kept manually
 CLAUDE.md

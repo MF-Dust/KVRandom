@@ -41,6 +41,7 @@ pub(crate) struct RuntimeState {
     pub(crate) log_dedup: HashMap<u64, std::time::Instant>,
     pub(crate) draw_trigger_source: Option<String>,
     pub(crate) pity_counter: u32,
+    pub(crate) pick_request_in_flight: bool,
 }
 
 impl RuntimeState {
@@ -58,6 +59,7 @@ impl RuntimeState {
             log_dedup: HashMap::new(),
             draw_trigger_source: None,
             pity_counter: 0,
+            pick_request_in_flight: false,
         }
     }
 
@@ -77,6 +79,7 @@ impl RuntimeState {
 
 pub(crate) struct AppState {
     pub(crate) inner: Mutex<RuntimeState>,
+    pub(crate) config_write: Mutex<()>,
     pub(crate) audio: AudioController,
     pub(crate) _single_instance_guard: SingleInstanceGuard,
 }

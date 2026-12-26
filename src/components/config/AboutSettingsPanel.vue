@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card ba-card-about">
+    <div class="config-card ba-card-about">
       <div class="ba-about-head">
         <div class="ba-app-mark">
           <img src="/image/tray.png" alt="KVRandom" />
@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <div class="ba-card ba-card-muted">
+    <div class="config-card ba-card-muted">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -81,7 +81,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: var(--ba-card-radius, 12px);

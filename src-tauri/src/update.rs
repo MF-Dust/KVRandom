@@ -47,19 +47,35 @@ fn http_client() -> &'static reqwest::Client {
     })
 }
 
+const MAX_UPDATE_RESPONSE_BYTES: usize = 1024 * 1024;
+
 async fn fetch_text(
     client: &reqwest::Client,
     url: &str,
     accept: &str,
 ) -> Result<(u16, String), String> {
-    let response = client
+    let mut response = client
         .get(url)
         .header("Accept", accept)
         .send()
         .await
         .map_err(|error| error.to_string())?;
     let status = response.status().as_u16();
-    let text = response.text().await.map_err(|error| error.to_string())?;
+    if response
+        .content_length()
+        .is_some_and(|length| length > MAX_UPDATE_RESPONSE_BYTES as u64)
+    {
+        return Err("更新接口返回的内容太大了...".to_string());
+    }
+
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
+        if bytes.len() + chunk.len() > MAX_UPDATE_RESPONSE_BYTES {
+            return Err("更新接口返回的内容太大了...".to_string());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let text = String::from_utf8(bytes).map_err(|_| "更新接口返回的不是有效文本".to_string())?;
     Ok((status, text))
 }
 

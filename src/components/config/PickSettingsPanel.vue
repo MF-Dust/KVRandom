@@ -1,6 +1,6 @@
 <template>
   <div class="ba-card-group">
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -68,7 +68,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -132,7 +132,7 @@
       </div>
     </div>
 
-    <div class="ba-card">
+    <div class="config-card">
       <div class="ba-card-header">
         <svg
           viewBox="0 0 24 24"
@@ -214,7 +214,7 @@
     gap: 16px;
   }
 
-  .ba-card {
+  .config-card {
     background: #ffffff;
     border: 1px solid rgba(18, 138, 250, 0.1);
     border-radius: 12px;
@@ -227,7 +227,7 @@
       transform 0.25s;
   }
 
-  .ba-card:hover {
+  .config-card:hover {
     box-shadow: 0 4px 20px rgba(18, 138, 250, 0.08);
     transform: translateY(-1px);
   }

@@ -1,5 +1,5 @@
-use chrono::Utc;
 use tauri::{AppHandle, Emitter, Manager};
+use time::OffsetDateTime;
 use tracing::{field::Visit, Event, Subscriber};
 use tracing_subscriber::{layer::Context, Layer};
 
@@ -33,14 +33,18 @@ where
             tracing::Level::TRACE => "trace",
         };
 
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
+        let timestamp_millis = now.unix_timestamp_nanos() / 1_000_000;
+        let formatted_time = now
+            .format(&time::format_description::well_known::Rfc3339)
+            .unwrap_or_else(|_| timestamp_millis.to_string());
         let entry = LogEntry {
-            id: format!("{}-{}", now.timestamp_millis(), rand::random::<u64>()),
+            id: format!("{}-{}", timestamp_millis, rand::random::<u64>()),
             level: visitor
                 .app_level
                 .unwrap_or_else(|| tracing_level.to_string()),
             text: visitor.message.unwrap_or_default(),
-            time: now.to_rfc3339(),
+            time: formatted_time,
         };
 
         if let Some(state) = self.app.try_state::<AppState>() {

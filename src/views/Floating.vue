@@ -48,11 +48,15 @@
   }
 
   function handleFloatingButtonClick() {
-    floatingButtonApi.onClick()
+    floatingButtonApi.onClick().catch((error) => {
+      console.warn('Floating button click failed:', error)
+    })
   }
 
   onMounted(() => {
-    initConfig()
+    initConfig().catch((error) => {
+      console.warn('Failed to load floating config:', error)
+    })
     removeConfigListener = floatingButtonApi.onConfigUpdated((cfg) => {
       applyConfig(cfg)
     })
